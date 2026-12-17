@@ -48,6 +48,7 @@ These parts of the Game are not owned by James Scott, remain the property of the
 - Music (Wolfie boss fight): creator credit to be confirmed.
 - Font: Press Start 2P by The Press Start 2P Project Authors (CodeMan38), SIL Open Font License 1.1.
 - Theme fonts: Space Grotesk (Florian Karsten), Fredoka (Milena Brandão), Archivo Narrow (Omnibus-Type), Patrick Hand (Patrick Wagesreiter), Titillium Web (Accademia di Belle Arti di Urbino), Playfair Display (Claus Eggers Sørensen) and JetBrains Mono (JetBrains), each under the SIL Open Font License 1.1.
+- Animation library: Anime.js v5.1.0, Copyright (c) Julian Garnier, MIT License. Its licence notice is kept in the bundled copy inside the game file.
 
 ## Reporting copying of BONES
 
