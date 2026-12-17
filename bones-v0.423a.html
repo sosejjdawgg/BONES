@@ -1519,7 +1519,7 @@ html[data-theme="terminal"] .prow,html[data-theme="terminal"] .settingrow{border
         </div>
         <div id="footer">
           <span id="bests">BEST &#8212;</span>
-          <span id="devToggle">v0.422a</span>
+          <span id="devToggle">v0.423a</span>
         </div>
       </div>
 
@@ -4943,9 +4943,16 @@ function pkDirDraw(ctx,cx,footY,sc,faceI,fi,buzz,tint,tintA,walk){
   // the left pre-flip lands (1-ax) from the left after it, which is exactly what W/NW/SW want.
   if(D.f){ ctx.translate(cx*2,0); ctx.scale(-1,1); }
   ctx.imageSmoothingEnabled=false;
-  const dx=Math.round(cx-dd.ax*dw+(D.f?-bz:bz)), dy=Math.round(footY-dh);
+  /* PLANTED. The strips are bottom-aligned on their UNION box, so any frame whose lowest paw sits
+     above the box bottom hung that many stored px in the air - up to ten on some run frames, which
+     at this scale is the four-pixel float he always had. pkFootprint measured every frame's real
+     lowest paw, and the gap is closed here: fully on the walk (a walking dog always has a foot
+     down), most of the way on the gallop (which keeps a little of its own suspension). */
+  const fii=((fi%nf)+nf)%nf, fp=pkFootprint(dd,img);
+  const gap=fp ? fp.gap[fii]*(dd.n?1:PKFOOT_RUN_SNAP) : 0;
+  const dx=Math.round(cx-dd.ax*dw+(D.f?-bz:bz)), dy=Math.round(footY-dh+gap*s2);
   const dwr=Math.round(dw), dhr=Math.round(dh);
-  ctx.drawImage(img, (((fi%nf)+nf)%nf)*dd.w, 0, dd.w, dd.h, dx, dy, dwr, dhr);
+  ctx.drawImage(img, fii*dd.w, 0, dd.w, dd.h, dx, dy, dwr, dhr);
   /* An optional flat recolour of the SAME cell, laid over the real one. He is a near-black dog,
      so a sepia/hue-rotate chain has almost no saturation to push and leaves him black - the only
      thing that actually turns him a colour is a source-atop fill, and drawing it at partial alpha
@@ -4954,12 +4961,224 @@ function pkDirDraw(ctx,cx,footY,sc,faceI,fi,buzz,tint,tintA,walk){
     const ti=pkPalIconTint(img,tint);
     if(ti){
       ctx.save(); ctx.globalAlpha=tintA===undefined?0.6:tintA;
-      ctx.drawImage(ti, (((fi%nf)+nf)%nf)*dd.w, 0, dd.w, dd.h, dx, dy, dwr, dhr);
+      ctx.drawImage(ti, fii*dd.w, 0, dd.w, dd.h, dx, dy, dwr, dhr);
       ctx.restore();
     }
   }
   ctx.restore();
   return true;
+}
+/* ---------------------------------------------------------------------------------------------
+   BONES'S RIG. The strips are good drawings played badly: a global clock picked the frame, so his
+   legs ran at one speed whatever the stick said and his paws skated; standing still played the
+   walk at a crawl, so he walked on the spot; every turn was a hard cut between eight sprites; and
+   nothing about him had weight. This is a small procedural layer on top of the same pixels:
+
+   - the cycle is driven by DISTANCE, not time, so a stride covers the ground it appears to;
+   - he stands when he stands - a planted frame, breathing - instead of treading air;
+   - springs (not tweens) for squash, lean and turn, so starts, stops, landings and hits carry
+     follow-through and settle on their own;
+   - a contact shadow sized from his real paws, frame by frame, and dust where they strike.
+
+   Visual only: nothing here moves his hitbox or changes what the stick does.
+   --------------------------------------------------------------------------------------------- */
+const PKFOOT_RUN_SNAP=0.7;    // how much of each gallop frame's float is closed (walk: all of it)
+const PKFOOT_BAND=0.16;       // the bottom slice of a frame, as a share of its height, read as "paws"
+/* Measured once per strip, from the pixels. For every frame: how far its lowest paw sits above the
+   strip floor (`gap`), and where its paws are left to right (`l`,`r`) - which is what lets the
+   shadow sit under his feet in every facing instead of a fixed oval under his chest. `stand` is
+   the walk frame with his paws down and gathered closest under him - the passing pose, the
+   nearest thing in the strip to standing square - which is what he holds when he stops. */
+function pkFootprint(dd,img){
+  if(dd._fp!==undefined) return dd._fp;
+  if(!img||!img.complete||!img.naturalWidth) return null;
+  let fp=null;
+  try{
+    const n=dd.n||8, c=document.createElement('canvas');
+    c.width=dd.w*n; c.height=dd.h;
+    const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(img,0,0);
+    const px=x.getImageData(0,0,c.width,c.height).data, W=c.width;
+    const gap=[], l=[], r=[], bot=[];
+    for(let f=0;f<n;f++){
+      const x0=f*dd.w; let b=-1;
+      for(let y=dd.h-1;y>=0 && b<0;y--) for(let xx=0;xx<dd.w;xx++) if(px[(y*W+x0+xx)*4+3]>60){ b=y; break; }
+      if(b<0){ gap.push(0); l.push(dd.w*0.3); r.push(dd.w*0.7); bot.push(dd.h-1); continue; }
+      const band=Math.max(3,Math.round(dd.h*PKFOOT_BAND));
+      let lo=dd.w, hi=-1;
+      for(let y=Math.max(0,b-band);y<=b;y++) for(let xx=0;xx<dd.w;xx++)
+        if(px[(y*W+x0+xx)*4+3]>60){ if(xx<lo) lo=xx; if(xx>hi) hi=xx; }
+      gap.push(dd.h-1-b); l.push(lo); r.push(hi); bot.push(b);
+    }
+    let stand=0, best=-1e9;
+    for(let f=0;f<n;f++){ const sc=-gap[f]*4-(r[f]-l[f]); if(sc>best){ best=sc; stand=f; } }
+    fp={gap,l,r,bot,stand};
+  }catch(e){ fp=null; }
+  dd._fp=fp;
+  return fp;
+}
+function pkDirStrip(faceI,walk){
+  const D=PKDIR_MAP[(faceI|0)&7];
+  if(walk && PKWALKIMG[D.k] && PKWALKIMG[D.k].complete && PKWALKIMG[D.k].naturalWidth)
+    return {dd:PKWALK[D.k], img:PKWALKIMG[D.k], f:D.f};
+  return {dd:PKDIRS[D.k], img:PKDIRIMG[D.k], f:D.f};
+}
+/* Stride lengths, in world px per stored frame. Calibrated so that at a mid-throttle walk and a
+   full-speed run he plays at the old 13 and 10 fps - same look at the speeds it was tuned for,
+   but now a creep is a slow step and ZOOMIES is a faster one, never a skate. */
+const RIG_WALK_PX=3.5, RIG_RUN_PX=9.5;
+const RIG_FPS_CLAMP={walk:[5,22], run:[6,17]};
+const RIG_GAIT_HYST=0.07;     // a share of top speed either side of the line before the gait flips
+const RIG={};
+function pkRigReset(){
+  Object.assign(RIG,{phase:0, run:false, spd:0, prevSpd:0, prevZ:0, prevFace:null, moving:false,
+    sq:0, sqV:0,            // squash: <0 flattens, >0 stretches (spring around 0)
+    lean:0, leanV:0,        // horizontal shear, top of him relative to his paws
+    turn:0,                 // 1 on a change of facing, gone in a blink
+    breathe:0, stepI:-1, dust:[], dirX:1});
+}
+pkRigReset();
+function pkRigSpring(x,v,target,k,c,dt){
+  // semi-implicit Euler, sub-stepped so a hitch in the frame rate cannot make it explode
+  const n=Math.max(1,Math.ceil(dt/0.008)), h=dt/n;
+  for(let i=0;i<n;i++){ v+=(-(x-target)*k - v*c)*h; x+=v*h; }
+  return [x,v];
+}
+function pkRigKick(sq,lean){ RIG.sqV+=sq||0; RIG.leanV+=lean||0; }
+function pkRigDust(x,y,n,spread,vy,big){
+  if(SETTINGS.reduceMotion) n=Math.min(n,1);
+  for(let i=0;i<n;i++){
+    const a=Math.random()*6.283;
+    RIG.dust.push({x:x+(Math.random()-0.5)*spread, y:y+(Math.random()-0.5)*spread*0.35,
+      vx:Math.cos(a)*(8+Math.random()*14)*(big?1.8:1), vy:Math.sin(a)*4+(vy||-6),
+      life:0, max:0.32+Math.random()*0.22+(big?0.15:0), r:1.4+Math.random()*1.6+(big?1:0)});
+  }
+  if(RIG.dust.length>60) RIG.dust.splice(0,RIG.dust.length-60);
+}
+function pkRigTick(dt){
+  if(!(dt>0)) return;
+  const RM=!!SETTINGS.reduceMotion;
+  const raw=Math.hypot(PK.vx||0,PK.vy||0);
+  const top=Math.max(1,PK.spd||95);
+  RIG.prevSpd=RIG.spd;
+  // the eye reads a smoothed speed; the body still answers the raw one
+  RIG.spd+=(raw-RIG.spd)*(1-Math.exp(-dt*16));
+  const moving=raw>PKDIR_MOVE && !PK.jump;
+  // gait with hysteresis, measured in the same units as pkGaitWalk
+  const line=Math.max(28,top*PKDIR_RUN_AT);
+  if(RIG.run){ if(raw<line-top*RIG_GAIT_HYST) RIG.run=false; }
+  else if(raw>line+top*RIG_GAIT_HYST) RIG.run=true;
+  if(PK.dashT>0) RIG.run=true;
+  // distance drives the cycle
+  if(moving){
+    const gait=RIG.run?'run':'walk', px=RIG.run?RIG_RUN_PX:RIG_WALK_PX;
+    const fps=clamp(raw/px, RIG_FPS_CLAMP[gait][0], RIG_FPS_CLAMP[gait][1]);
+    RIG.phase+=fps*dt;
+    // a gallop strikes twice a cycle; kick up dust where it lands, behind him
+    if(RIG.run){
+      const si=Math.floor(RIG.phase/4);
+      if(si!==RIG.stepI){
+        RIG.stepI=si;
+        const ux=(PK.vx||0)/(raw||1), uy=(PK.vy||0)/(raw||1);
+        if(!RM || si%2===0) pkRigDust(PK.x-ux*10, PK.y-uy*3+PKDIR_FOOT*0.85, PK.dashT>0?3:2, 8, -8, false);
+      }
+    }
+    if(Math.abs(PK.vx)>4) RIG.dirX=Math.sign(PK.vx);
+  } else if(!PK.jump){
+    // standing: come to rest on a planted frame rather than freezing mid-step
+    RIG.phase=0; RIG.stepI=-1;
+  }
+  // STARTS AND STOPS. A start is a push off (a short crouch into a stretch); a stop is a skid
+  // (he sinks onto his front, the top of him carries on a beat, dust where the paws dig in).
+  if(moving && !RIG.moving){ pkRigKick(-2.2, RIG.dirX*0.0); }
+  if(!moving && RIG.moving && !PK.jump){
+    const hard=RIG.prevSpd>top*0.55;
+    pkRigKick(hard?-3.4:-1.6, RIG.dirX*(hard?1.5:0.7));
+    if(hard) pkRigDust(PK.x+RIG.dirX*6, PK.y+PKDIR_FOOT*0.85, 4, 10, -6, true);
+  }
+  RIG.moving=moving;
+  // a turn: a quick pinch across his width that springs back, so eight facings read as one dog
+  if(RIG.prevFace!==null && PK.faceI!==RIG.prevFace){
+    let d=Math.abs(PK.faceI-RIG.prevFace)%8; if(d>4) d=8-d;
+    RIG.turn=Math.min(1,RIG.turn+(d>=3?1:0.6));
+    if(d>=3 && raw>top*0.5) pkRigDust(PK.x, PK.y+PKDIR_FOOT*0.85, 3, 8, -5, false);
+  }
+  RIG.prevFace=PK.faceI;
+  RIG.turn*=Math.exp(-dt*13);
+  // landings: the pounce, the knockback hop
+  const z=(PK.z||0)+(PK.kbT>0 ? Math.sin((1-PK.kbT/PK_KB_T)*Math.PI)*PK_KB_HOP : 0);
+  if(RIG.prevZ>1.5 && z<=0.5){
+    pkRigKick(-Math.min(6,2.5+RIG.prevZ*0.09), 0);
+    pkRigDust(PK.x, PK.y+PKDIR_FOOT*0.85, RIG.prevZ>20?7:4, 14, -4, true);
+  }
+  // in the air he stretches out along the jump; on the way up a touch long, on the way down long
+  if(z>0.5) RIG.sqV+=((z>RIG.prevZ)?0.9:0.5)*dt*12;
+  RIG.prevZ=z;
+  // lean: a little forward into the run (sideways facings only - a shear reads as lean only from
+  // the side), and the springs supply the follow-through when that target drops away
+  const side=Math.abs(Math.cos(((PK.faceI|0)&7)*Math.PI/4));
+  const leanT=moving ? clamp((PK.vx||0)/top,-1,1)*0.055*side*(RIG.run?1:0.55) : 0;
+  [RIG.lean,RIG.leanV]=pkRigSpring(RIG.lean,RIG.leanV,leanT,190,11,dt);
+  [RIG.sq,RIG.sqV]=pkRigSpring(RIG.sq,RIG.sqV,0,260,13,dt);
+  RIG.sq=clamp(RIG.sq,-0.22,0.18); RIG.lean=clamp(RIG.lean,-0.14,0.14);
+  RIG.breathe+=dt;
+  for(const q of RIG.dust){ q.life+=dt; q.x+=q.vx*dt; q.y+=q.vy*dt; q.vx*=Math.exp(-dt*5); q.vy*=Math.exp(-dt*4); }
+  for(let i=RIG.dust.length-1;i>=0;i--) if(RIG.dust[i].life>=RIG.dust[i].max) RIG.dust.splice(i,1);
+}
+// which strip and which cell to draw this frame
+function pkRigFrame(){
+  const moving=RIG.moving || PK.jump || PK.dashT>0;
+  if(moving) return {walk:!RIG.run, fi:Math.floor(RIG.phase)};
+  const S=pkDirStrip(PK.faceI,true), fp=pkFootprint(S.dd,S.img);
+  return {walk:true, fi:fp?fp.stand:0};
+}
+/* The body transform, about his paws so they never leave the shadow: squash is volume-kept
+   (flatter means wider), breathing is a slow swell when he is idle, the turn pinches his width,
+   and lean is a shear of the top over the feet. */
+function pkRigApply(ctx,cx,fy){
+  const RM=!!SETTINGS.reduceMotion;
+  const k=RM?0.4:1;
+  const idle=!(RIG.moving||PK.jump);
+  const br=idle && !RM ? Math.sin(RIG.breathe*2.3)*0.022 : 0;
+  const sy=1+RIG.sq*k+br, sx=(1-RIG.sq*0.6*k-br*0.4)*(1-0.16*RIG.turn*k);
+  const sh=-RIG.lean*k;
+  ctx.translate(cx,fy);
+  ctx.transform(sx,0,sh*sy,sy,0,0);
+  ctx.translate(-cx,-fy);
+}
+/* The contact shadow: two layers. A soft wide pool under the whole footprint and a tight dark
+   core where the paws actually press, both sized from THIS frame's paws, so in profile it is long
+   and flat, head-on it is narrow, and it breathes with the stride. Lifts and fades with altitude. */
+function pkDrawRigShadow(ctx,cx,gy,sc,faceI,walk,fi,lift){
+  const S=pkDirStrip(faceI,walk), dd=S.dd, fp=pkFootprint(dd,S.img);
+  const s2=sc*dd.sc, n=dd.n||8, f=((fi%n)+n)%n;
+  let mid=0, half=15, band=4.5;
+  if(fp){
+    const ax=dd.ax*dd.w;
+    mid=((fp.l[f]+fp.r[f])/2-ax)*s2*(S.f?-1:1);
+    half=Math.max(6,(fp.r[f]-fp.l[f])/2*s2);
+    band=Math.max(3.2, dd.h*PKFOOT_BAND*s2*0.55);
+  }
+  const k=1-clamp(lift||0,0,1)*0.55, sq=1-RIG.sq*0.5;
+  const x=cx+mid, y=gy-band*0.55;
+  ctx.save();
+  ctx.fillStyle="rgba(0,0,0,"+(0.20*k).toFixed(3)+")";
+  ctx.beginPath(); ctx.ellipse(x,y,(half+5)*k*sq,(band+1.8)*k,0,0,7); ctx.fill();
+  ctx.fillStyle="rgba(0,0,0,"+(0.26*k*k).toFixed(3)+")";
+  ctx.beginPath(); ctx.ellipse(x,y+0.5,(half*0.78)*k*sq,band*0.62*k,0,0,7); ctx.fill();
+  ctx.restore();
+}
+function pkDrawRigDust(ctx,DX,DY,WW,WH,behind){
+  if(!RIG.dust.length) return;
+  ctx.save();
+  for(const q of RIG.dust){
+    const sx=DX+wd(q.x-PK.x,WW), sy=DY+wd(q.y-PK.y,WH);
+    if((sy>DY+PKDIR_FOOT*0.6)===behind) continue;   // puffs in front of his paws draw over him
+    const u=q.life/q.max, a=(1-u)*(1-u)*0.38;
+    const r=q.r*(0.7+u*1.1);
+    ctx.fillStyle="rgba(196,178,132,"+a.toFixed(3)+")";
+    ctx.fillRect(Math.round(sx-r),Math.round(sy-r*0.8),Math.round(r*2),Math.round(r*1.6));
+  }
+  ctx.restore();
 }
 const JUMPIMG = JUMPFRAMES.map(u=>{ const i=new Image(); i.src=u; return i; });
 const SLIDEIMG = SLIDEFRAMES.map(u=>{ const i=new Image(); i.src=u; return i; });
@@ -13685,6 +13904,7 @@ function pkHurt(n){
    and is untouchable for PK_HIT_INV afterwards (blinking once he has landed). A hit also stops a
    dash dead. Environmental burns (the hell gates) still use pkHurt alone: nothing to be thrown from. */
 const PK_KB_T=0.26, PK_KB_V=360, PK_KB_HOP=8, PK_HIT_INV=1.1;
+const PK_ACCEL=22, PK_DECEL=13.4;   // per second: ~0.1s to full stride, and the old 0.8/frame stop at 60fps
 function pkStruck(dmg,src,inv){
   pkHurt(dmg);
   PK.inv=Math.max(PK.inv||0, inv||0, PK_HIT_INV);
@@ -14371,6 +14591,7 @@ function startPark(plus){
   // trained attributes: unlike everything above, these do not care what kind of morning he had
   const fStr=attrF("str"), fStam=attrF("stam"), fVit=attrF("vit");
   PFX.parts.length=0;
+  pkRigReset();
   Object.assign(PK,{
     active:true,t:0,wave:1,waveT:0,spawnT:1,
     waveQuota:pkWaveQuota(1), waveSpawned:0, waveKills:0, lastDowned:null, waveOutro:null,
@@ -14559,6 +14780,7 @@ function pkWalkOutTick(dt){
   PK.vx=dx/d*sp; PK.vy=dy/d*sp;
   PK.x=(PK.x+dx/d*st+PK.WW)%PK.WW; PK.y=(PK.y+dy/d*st+PK.WH)%PK.WH;
   PK.faceI=pkFaceUpdate(PK.vx,PK.vy,PK.faceI); PK.faceAng=Math.atan2(PK.vy,PK.vx);
+  pkRigTick(dt);
 }
 
 /* ---- where a pickup may land: grass he can walk to. Never on him, never in a mob, never in the
@@ -18970,6 +19192,8 @@ function pkCtrlSync(){
 function pkBark(){
   PK.barkCd = pkBarkCdMax();
   PK.pulse=0.35;
+  // a bark is a whole-body thing: he braces low, then throws it up and out
+  pkRigKick(2.6, -Math.cos(pkBarkFace())*0.8);
   PK.pulseAng=pkBarkFace();   // the wave keeps the heading it was thrown on, even if he turns
   bark(0.82);
   let hits=0;
@@ -24678,7 +24902,7 @@ function parkUpdate(dt){
   // one place catches every hit. Damage is dealt from nine scattered blocks below, several of
   // which bail out of the frame straight afterwards, so the buzz is triggered by watching the
   // health total across frames rather than by touching all nine.
-  if(PK.hp<PK.hpSeen){ PK.hurtT=HURT_TIME; PK.shake=Math.max(PK.shake||0,0.22); }
+  if(PK.hp<PK.hpSeen){ PK.hurtT=HURT_TIME; PK.shake=Math.max(PK.shake||0,0.22); pkRigKick(-3.2,-RIG.dirX*1.2); }   // and he flinches
   PK.hpSeen=PK.hp;
   pkQuestTick(dt);        // the objectives that are STATES rather than events, asked once a frame
   // A panel or a cutscene stops the world dead — and a stopped world has nothing left to land
@@ -25008,8 +25232,15 @@ function parkUpdate(dt){
     const l=Math.hypot(mx,my), thr=pkJoyThrottle(l);
     if(thr>0){
       const sp2=PK.spd*thr*(PK.over>0?OVER_SPEED:1)*(PK.wingSlowT>0?0.45:1)*(PK.kbT>0?1-PK.kbT/PK_KB_T:1);
-      PK.vx=mx/l*sp2; PK.vy=my/l*sp2;
-    } else { PK.vx*=0.8; PK.vy*=0.8; }
+      /* WEIGHT. He used to hit the stick's speed on the very frame the thumb moved, which is
+         most of why he felt like a cursor. Now he gets there in about a tenth of a second - quick
+         enough that nothing in a fight changes, slow enough that a start reads as a push. */
+      const ka=1-Math.exp(-dt*PK_ACCEL);
+      PK.vx+=(mx/l*sp2-PK.vx)*ka; PK.vy+=(my/l*sp2-PK.vy)*ka;
+    } else {
+      // the same 0.8-a-frame slide as before, but per second, so it is the same on every screen
+      const kd=Math.exp(-dt*PK_DECEL); PK.vx*=kd; PK.vy*=kd;
+    }
     // DASH: a burst along the stick (or the way he faces), easing off at the end of it
     if(PK.dashT>0){
       PK.dashT=Math.max(0,PK.dashT-dt);
@@ -25023,6 +25254,7 @@ function parkUpdate(dt){
   PK.dashCd=Math.max(0,(PK.dashCd||0)-dt);
   pkDashFireTick(dt);
   PK.faceI=pkFaceUpdate(PK.vx,PK.vy,PK.faceI);   // which of the eight ways he is pointing
+  pkRigTick(dt);                                  // the body that sells all of the above (see RIG)
   // ...and the exact angle he is pointing, for the bark cone. Same hold-when-stopped rule as the
   // sprite facing, so letting go of the stick keeps the shout aimed where he last looked.
   if(Math.hypot(PK.vx,PK.vy)>PKDIR_MOVE) PK.faceAng=Math.atan2(PK.vy,PK.vx);
@@ -27452,9 +27684,12 @@ function parkDraw(t){
      is in the bullet box now, and a second frozen copy of him behind the boss reads as a bug. */
   const bossUp=bossHidesDog();
   const shSc=1-hk*0.5;
+  // what he is drawn with this frame - the rig picks the strip and cell (see RIG), and the
+  // shadow is cut to the same cell's paws so the two can never disagree
+  const rigF=pkRigFrame();
   if(!bossUp){
-    ctx.fillStyle="rgba(0,0,0,"+(0.28-0.10*hk).toFixed(3)+")";
-    ctx.beginPath(); ctx.ellipse(DX,DY+15,15*shSc,4.5*shSc,0,0,7); ctx.fill();
+    pkDrawRigShadow(ctx, DX, DY+PKDIR_FOOT, PKDIR_DRAW, PK.faceI, rigF.walk, rigF.fi, Math.max(hk, HZ>0?0:kbHop/PK_KB_HOP*0.35));
+    pkDrawRigDust(ctx, DX, DY, WW, WH, true);
   }
   if(!bossUp && hk>0.05){
     ctx.strokeStyle="rgba(0,0,0,"+(0.10+0.14*(1-hk)).toFixed(3)+")"; ctx.lineWidth=1;
@@ -27520,6 +27755,7 @@ function parkDraw(t){
     if(PK.zoomT>0) ctx.filter="sepia(1) saturate(6) hue-rotate(-15deg) brightness(1.35)";
     else if(hz>0) ctx.filter="brightness(0.5) sepia(1) saturate(14) hue-rotate(-35deg)";
     // the wings ride behind him, inside the same mirror the sprite uses, so they stay on his back
+    pkRigApply(ctx, DX, DYz+PKDIR_FOOT*dogSc);
     if(dFace.f){ ctx.translate(DX*2,0); ctx.scale(-1,1); }
     if(pkHasWings()) pkDrawWingSprite(ctx, DX, DYz+7-11*(1-hk), (46+12*hk)*dogSc, pkWingFrame(t), PK.jump?1:0.92);
     ctx.restore();
@@ -27549,16 +27785,19 @@ function parkDraw(t){
     /* hypot, not the |vx|+|vy| above: a Manhattan speed is 41% larger on a diagonal than on an
        axis, so with a throttle on the stick the SAME deflection would walk him one way and run
        him another. The gait has to be measured in the units its threshold is written in. */
-    const gspd=Math.hypot(PK.vx,PK.vy);
-    const gaitW=pkGaitWalk(gspd);
+    /* The gait and the cell come from the rig now: distance-driven, planted when still, with a
+       hysteresis band on the walk/run line (see pkRigTick). The body transform wraps the draw,
+       about his paws, so the squash and lean never lift him off the shadow. */
+    pkRigApply(ctx, DX, DYz+PKDIR_FOOT*dogSc);
     if(!pkDirDraw(ctx, DX, DYz+PKDIR_FOOT*dogSc, PKDIR_DRAW*dogSc, PK.faceI,
-                  Math.floor(t*pkGaitFps(gspd)), buzz,
+                  rigF.fi, buzz,
                   starGold ? "#ffcc2e" : pkStar() ? null : hitRed ? "#ff2a2a" : lovePink,
-                  starGold ? starA : hitRed ? 0.5+0.4*hz : 0.62, gaitW)){
+                  starGold ? starA : hitRed ? 0.5+0.4*hz : 0.62, rigF.walk)){
       if(dFace.f){ ctx.translate(DX*2,0); ctx.scale(-1,1); }
       ctx.drawImage(img,DX-20*dogSc+(dFace.f?-buzz:buzz),DYz-16*dogSc,40*dogSc,34*dogSc);
     }
     ctx.restore();
+    pkDrawRigDust(ctx, DX, DY, WW, WH, false);
     pkDrawHeldSword(ctx,DX,DYz,t);
     if(pkStar()){                            // the countdown, over his head, Mario-style
       const n=Math.ceil(PK.zoomT), warn=PK.zoomT<STAR_WARN;
