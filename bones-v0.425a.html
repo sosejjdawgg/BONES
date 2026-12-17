@@ -1506,6 +1506,49 @@ html:not([data-theme]) .overpanel .pscroll > button,html:not([data-theme]) .over
 html:not([data-theme]) .overpanel .pscroll > button:active,html:not([data-theme]) .overpanel > button:active,html:not([data-theme]) #mainGrid button:active{
   transform:translate(3px,3px);box-shadow:0 0 0 #2b2b2b}
 html:not([data-theme]) .overpanel .prow{box-shadow:3px 3px 0 #1f1f1f}
+/* ==================== HOUSE STYLE ====================
+   The park shop's hand, made the rule for every panel and screen. One heading size with the red
+   stamp rule under it; one close button, big enough for a thumb; every row a slab with a hard
+   shadow; every price or action inside a row a dog tag with a punched hole; the pad's tiles
+   square slabs like everything else. Colours come from the theme variables, with CLASSIC's as the
+   fallback, so the ten themes still restyle all of it. */
+:root{--hs-slab:#2b2b2b;--hs-red:#f22}
+html[data-theme]{--hs-slab:rgba(0,0,0,.22);--hs-red:var(--bad)}
+.overpanel h2{font-size:15px;letter-spacing:2px;line-height:1.3;position:relative}
+html:not([data-theme]) .overpanel h2{padding-bottom:14px}
+/* themes draw their own heading furniture (BISCUIT's paws, CONCRETE's bar), so the stamp rule is CLASSIC's */
+html:not([data-theme]) .overpanel h2::after{content:"";position:absolute;left:50%;bottom:0;width:28px;height:4px;margin-left:-14px;background:var(--hs-red)}
+.pclose{top:10px;left:10px;font-size:7px;padding:9px 11px 8px;letter-spacing:1px;border-width:2px;z-index:3;box-shadow:3px 3px 0 var(--hs-slab)}
+.pclose:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--hs-slab)}
+.overpanel .prow{box-shadow:3px 3px 0 var(--hs-slab)}
+.overpanel .prow button{position:relative;padding:7px 8px 6px 18px;border-width:2px;white-space:nowrap;flex:none}
+.overpanel .prow button::before{content:"";position:absolute;left:5px;top:50%;width:4px;height:4px;margin-top:-4px;border:2px solid currentColor;border-radius:50%}
+.overpanel .prow button:disabled::before{opacity:.45}
+/* the scroller leaves room on the right for the slabs' shadows and a quieter bar */
+.pscroll{padding:2px 9px 18px 2px}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{border-width:1px}
+/* menu rows: left-aligned slabs with a red pip where the glyph used to be (the pixel face has none) */
+.menurow{position:relative;padding:15px 12px 14px 26px;letter-spacing:1px}
+.menurow::before{content:"";position:absolute;left:11px;top:50%;width:6px;height:6px;margin-top:-3px;background:currentColor}
+.menurow.red::before{background:var(--hs-red)}
+/* the home bar: tabs of one height, on slabs */
+#home #hud{align-items:stretch}
+#home #hud button.tiny{box-shadow:2px 2px 0 var(--hs-slab);padding:7px 7px 6px}
+#home #hud button.tiny:active{transform:translate(2px,2px);box-shadow:none}
+#doggieLog{box-shadow:3px 3px 0 var(--hs-slab)}
+/* CLASSIC's pad: the rounded glass tiles become slabs like every other button in the game */
+html:not([data-theme]) .gdeck button.gd-act{border-radius:0;border:3px solid #fff;
+  background:linear-gradient(90deg,rgba(255,255,255,.22) calc(var(--cd,0)*100%),transparent 0),rgba(0,0,0,.82);
+  box-shadow:4px 4px 0 rgba(0,0,0,.6)}
+html:not([data-theme]) .gdeck button.gd-act:active{transform:translate(4px,4px);box-shadow:0 0 0 rgba(0,0,0,.6)}
+html:not([data-theme]) .gdeck .gd-moves button.pk-ab{border-radius:0}
+html:not([data-theme]) #pkBottomBtns button{box-shadow:2px 2px 0 rgba(0,0,0,.6)}
+/* the toast speaks in the same slab */
+#toast{box-shadow:4px 4px 0 var(--hs-slab)}
+/* the small CANCEL / CLOSE that sit at the foot of a panel: the same slab as the one at the top */
+.overpanel > button.tiny:not(.pclose){font-size:7px;padding:9px 14px 8px;letter-spacing:1px;border-width:2px;box-shadow:3px 3px 0 var(--hs-slab)}
+.overpanel > button.tiny:not(.pclose):active{transform:translate(3px,3px);box-shadow:none}
 @media (max-width:360px){ #pkShopUI .ps-cards{gap:6px} #pkShopUI .ps-name{font-size:7px} #pkShopUI .ps-fx{font-size:6.5px} }
 @media (max-height:640px){ #pkShopUI .ps-card{min-height:166px;padding-top:18px;gap:7px} #pkShopUI .ps-sheet{gap:11px;justify-content:flex-start} }
 </style>
@@ -1633,7 +1676,7 @@ html:not([data-theme]) .overpanel .prow{box-shadow:3px 3px 0 #1f1f1f}
         </div>
         <div id="footer">
           <span id="bests">BEST &#8212;</span>
-          <span id="devToggle">v0.424a</span>
+          <span id="devToggle">v0.425a</span>
         </div>
       </div>
 
@@ -1683,7 +1726,7 @@ html:not([data-theme]) .overpanel .prow{box-shadow:3px 3px 0 #1f1f1f}
       <!-- TO-DO -->
       <div id="todoPanel" class="overpanel">
         <button class="tiny pclose" id="todoClose">&#10005; CLOSE</button>
-        <button class="tiny pclose" id="mailBtn" style="left:auto;right:8px" title="ALERTS">&#9993;</button>
+        <button class="tiny pclose" id="mailBtn" style="left:auto;right:10px" title="ALERTS">ALERTS</button>
         <h2>TO-DO</h2>
         <div id="todoList" style="display:flex;flex-direction:column;gap:8px;width:88%;max-height:66%;overflow-y:auto"></div>
       </div>
@@ -28594,6 +28637,26 @@ function pkShopUISync(){
   return false;
 }
 
+/* THE PIXEL FACE HAS NO SYMBOLS. Press Start 2P carries no ◆ ♥ © ≡ ✕ ▣, so every heading, close
+   button and menu row that led with one was drawing a stray dot from a fallback font. The leading
+   symbol comes off (the house style draws a proper pip or rule in its place); anything that is
+   ONLY a symbol, like the alerts envelope, is left alone. Run once on load and again whenever a
+   panel opens, since some headings are written at that moment. */
+function hsTidy(root){
+  const re=/^[^A-Za-z0-9\u00a3\-+(\s]\s+(?=\S)/;
+  for(const el of (root||document).querySelectorAll(HS_TIDY)){
+    const n=el.firstChild;
+    if(n && n.nodeType===3 && re.test(n.nodeValue)) n.nodeValue=n.nodeValue.replace(re,"");
+  }
+}
+const HS_TIDY=".overpanel h2, .pclose, .menurow, .prow .nm, .prow > span, button.tiny";
+hsTidy(document);
+// rows and the home bar are rewritten while they are on screen, so they are re-tidied as they change
+(function(){
+  let q=0;
+  const mo=new MutationObserver(()=>{ if(q) return; q=requestAnimationFrame(()=>{ q=0; hsTidy(document); }); });
+  for(const el of document.querySelectorAll(".overpanel, #choice, #hud")) mo.observe(el,{childList:true,subtree:true});
+})();
 /* ============================================================================================
    BONES MOTION - the same hand as the park shop, everywhere else. Every overlay panel in the
    game opens by having .show added, so one observer covers all of them without touching a single
@@ -28607,6 +28670,7 @@ function pkShopUISync(){
   const done=el=>{ el.style.transform=""; el.style.opacity=""; };
   const ROWS=".prow, .settingrow, .pscroll > button, :scope > button, :scope > .lines, .dogbtn, .skillRow, .themeSw, .wallet";
   function enter(p){
+    hsTidy(p);
     if(SETTINGS.reduceMotion) return;
     const h=p.querySelector("h2");
     if(h && h.offsetParent) A.animate(h,{scale:[1.7,1], opacity:{from:0,to:1,ease:"steps(2)"}, duration:240, ease:"steps(3)", onComplete:()=>done(h)});
