@@ -68,7 +68,7 @@ button{font-family:inherit;background:#000;color:#fff;border:3px solid #fff;padd
 button:active{background:#fff;color:#000;transform:scale(.96)}
 button{transition:transform .06s ease}
 button:disabled{opacity:.3}
-button.red{border-color:#f22;color:#f22}
+button.red{border-color:var(--bad,#f22);color:var(--bad,#f22)}
 button.red:active{background:#f22;color:#000}
 .tiny{font-size:7px;padding:5px}
 
@@ -93,21 +93,21 @@ button.red:active{background:#f22;color:#000}
 .breed{flex:1;max-width:130px;border:3px solid #fff;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:7px;text-align:center;cursor:pointer}
 .breed .bn{font-size:8px}
 .breed .ba{color:#aaa;line-height:1.6}
-.breed .bs{color:#f22}
+.breed .bs{color:var(--bad,#f22)}
 .breed.locked{border-color:#555;opacity:.5;cursor:default}
 .breed.locked .bs{color:#777}
-.breed.picked{border-color:#f22}
+.breed.picked{border-color:var(--bad,#f22)}
 #startDog{width:80%;border:2px solid #fff;image-rendering:pixelated}
 #namebox{display:flex;flex-direction:column;align-items:center;gap:12px}
 #namebox.hidden{display:none}
 #dogNameIn{background:#000;color:#fff;border:3px solid #fff;font-family:inherit;font-size:13px;text-transform:uppercase;text-align:center;padding:10px;width:200px;letter-spacing:3px}
-#start .warn{font-size:8px;color:#f22;line-height:1.8;max-width:280px}
+#start .warn{font-size:8px;color:var(--bad,#f22);line-height:1.8;max-width:280px}
 /* the owner's mark: on the title screen every time the game opens, small and out of the way */
 #startCopy{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:6px;letter-spacing:1px;color:#6a6a6a;pointer-events:none}
 /* COPYRIGHT & CREDITS - the policy, in the game's own voice, reachable from Settings */
 #copyPanel .pscroll{width:88%}
 #copyBody{display:flex;flex-direction:column;gap:9px;text-align:left;font-size:7px;line-height:1.75;color:#cfcfcf;padding:2px}
-#copyBody h3{font-size:8px;color:#e8c14a;letter-spacing:1px;margin-top:6px;font-weight:normal}
+#copyBody h3{font-size:8px;color:var(--goldtx,#e8c14a);letter-spacing:1px;margin-top:6px;font-weight:normal}
 #copyBody .cr-own{font-size:9px;color:#fff;text-align:center;line-height:1.8}
 #copyBody ul{list-style:none;display:flex;flex-direction:column;gap:5px}
 #copyBody li::before{content:"\25B8  ";color:#777}
@@ -223,7 +223,7 @@ body.reduce-motion #pkTicker{transition:opacity .18s ease;transform:none}
 .mrow .lb{width:52px;text-align:right}
 .bar{width:88px;height:8px;border:2px solid #fff;background:#000}
 .bar i{display:block;height:100%;background:#fff}
-.bar.crit{border-color:#f22}
+.bar.crit{border-color:var(--bad,#f22)}
 .bar.crit i{background:#f22}
 
 /* MESSAGE STRIP — notices land in the dead band between the DOGCAM scene and the XP bar rather
@@ -237,10 +237,10 @@ body.reduce-motion #pkTicker{transition:opacity .18s ease;transform:none}
 /* PORTRAIT — small card beside BONES, same size as daily pre-run photo */
 #portrait{position:absolute;top:12%;height:60%;max-height:170px;z-index:5;display:none;border:3px solid #fff;background:#000}
 #portrait.show{display:block}
-#portrait.savage{border-color:#f22}
+#portrait.savage{border-color:var(--bad,#f22)}
 #portrait img{height:100%;width:auto;display:block;image-rendering:pixelated}
 #portrait span{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font-size:6px;background:#000;border:2px solid #fff;padding:3px 5px;letter-spacing:1px;white-space:nowrap}
-#portrait span.red{border-color:#f22;color:#f22}
+#portrait span.red{border-color:var(--bad,#f22);color:var(--bad,#f22)}
 /* THE TREE. A canvas rather than a list of rows: what a tree is FOR is showing you the shape of
    what is ahead, which a stack of buttons cannot do. Two trunks growing out of one root - his own
    body down the left, the care of him down the right - so the two halves of the game each have a
@@ -253,13 +253,13 @@ body.reduce-motion #pkTicker{transition:opacity .18s ease;transform:none}
           line-height:1.9;text-align:left;background:#0a0a0c;flex:none}
 #treeInfo b{display:block;font-size:8px;letter-spacing:1px;color:#fff}
 #treeInfo span{color:#8a8a8a}
-#treeInfo.buy{border-color:#e8c14a}
-#treeInfo.buy span{color:#e8c14a}
+#treeInfo.buy{border-color:var(--goldtx,#e8c14a)}
+#treeInfo.buy span{color:var(--goldtx,#e8c14a)}
 /* The tree, its readout and the attribute bars are ONE scrolling body. They used to be three
    fixed slabs fighting over a half-screen panel, which is how the bars ended up in a 96px window
    you could not tell was scrollable. */
 #skillPanel h2{margin:0}
-#preSavage{display:none;height:34%;max-height:170px;border:3px solid #f22;image-rendering:pixelated}
+#preSavage{display:none;height:34%;max-height:170px;border:3px solid var(--bad,#f22);image-rendering:pixelated}
 #preSavage.show{display:block}
 #resPortraitWrap{display:none;position:relative;width:130px;height:130px;border:3px solid #fff;background:#000}
 #resPortraitWrap.show{display:block}
@@ -281,7 +281,7 @@ body.reduce-motion #pkTicker{transition:opacity .18s ease;transform:none}
 #wbMeters .bar{width:110px;height:9px}
 #wbMeters .bar.crit{animation:blink 1s steps(2) infinite}
 #wbLine{color:#fff;letter-spacing:1px}
-#wbLine.crit{color:#f22}
+#wbLine.crit{color:var(--bad,#f22)}
 #bedtimeBtns{display:flex;gap:10px;opacity:0;pointer-events:none;transition:opacity .5s}
 #bedtimeBtns.ready{opacity:1;pointer-events:auto}
 #bedtimeBtns button{font-size:9px;line-height:1.7}
@@ -292,7 +292,7 @@ body.reduce-motion #pkTicker{transition:opacity .18s ease;transform:none}
 #status{position:absolute;z-index:6;display:none;width:214px;background:none;border:none;padding:0}
 #status.show{display:grid;grid-template-columns:58px 1fr;grid-template-areas:"img meters" "attrs attrs";gap:4px;align-items:start}
 /* the trained trio, under the needs and unmistakably not one of them */
-#stAttrs{grid-area:attrs;display:flex;flex-direction:column;gap:2px;background:#000;border:2px solid #e8c14a;padding:4px 5px}
+#stAttrs{grid-area:attrs;display:flex;flex-direction:column;gap:2px;background:#000;border:2px solid var(--gold,#e8c14a);padding:4px 5px}
 #stImg{grid-area:img;width:58px;height:66px;object-fit:cover;object-position:center;border:2px solid #fff;background:#000;image-rendering:pixelated;display:block;flex:none}
 #status #meters{grid-area:meters;display:grid;gap:2px;background:#000;border:2px solid #fff;padding:4px 5px;overflow:hidden;cursor:pointer}
 #status .mrow{display:flex;gap:4px;white-space:nowrap}
@@ -303,40 +303,40 @@ body.reduce-motion #pkTicker{transition:opacity .18s ease;transform:none}
 /* NINTENDOGS-STYLE HOME */
 #home #hud{display:flex;align-items:center;justify-content:flex-start;gap:8px}
 #home #hud #walletStack{margin-left:auto}
-#todoBar.pulse{border-color:#f22;color:#f22;animation:blink .6s steps(2) infinite}
+#todoBar.pulse{border-color:var(--bad,#f22);color:var(--bad,#f22);animation:blink .6s steps(2) infinite}
 #todoList .prow{overflow:hidden;flex-shrink:0;transition:opacity .6s,max-height .6s,padding .6s,border-width .6s}
-#todoList .prow.claim{border-color:#f22;cursor:pointer}
+#todoList .prow.claim{border-color:var(--bad,#f22);cursor:pointer}
 /* only the chip itself asks for the tap — the row around it stays calm and readable */
-.claimTag{display:inline-block;margin-top:7px;background:#f22;color:#000;font-size:11px;letter-spacing:1px;padding:7px 10px;border:2px solid #f22;animation:claimPulse 1.2s ease-in-out infinite}
+.claimTag{display:inline-block;margin-top:7px;background:#f22;color:#000;font-size:11px;letter-spacing:1px;padding:7px 10px;border:2px solid var(--bad,#f22);animation:claimPulse 1.2s ease-in-out infinite}
 @keyframes claimPulse{50%{transform:scale(1.05)}}
 #todoList .prow.fade{max-height:0 !important}
-#todoList .prow.justdone{border-color:#f22}
+#todoList .prow.justdone{border-color:var(--bad,#f22)}
 #todoList .prow.fade{opacity:0;max-height:0;padding:0 8px;border-width:0}
-#tdBanner{border:3px solid #f22;color:#fff;font-size:10px;text-align:center;padding:12px;animation:tdpop .3s ease}
+#tdBanner{border:3px solid var(--bad,#f22);color:#fff;font-size:10px;text-align:center;padding:12px;animation:tdpop .3s ease}
 @keyframes tdpop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
 .pclose{position:absolute;top:8px;left:8px;font-size:6px;padding:4px 6px;margin:0}
 /* DOGGIE LOG — the newest notice, parked at the top of the controls where it can be read at
    leisure instead of flashing past over the dog. Tapping it opens the last ten. */
 #doggieLog{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;font-size:8px;
   text-align:left;line-height:1.5;overflow:hidden;flex-shrink:0}
-#dlogLabel{color:#e8c14a;letter-spacing:1px;flex-shrink:0}
+#dlogLabel{color:var(--goldtx,#e8c14a);letter-spacing:1px;flex-shrink:0}
 #dlogMsg{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
 #dlogMore{flex-shrink:0;color:#8a8a8a;font-size:7px;letter-spacing:1px}
 #doggieLog:active #dlogLabel,#doggieLog:active #dlogMsg,#doggieLog:active #dlogMore{color:#000}
-#doggieLog.red{border-color:#f22}
-#doggieLog.red #dlogMsg{color:#f22}
+#doggieLog.red{border-color:var(--bad,#f22)}
+#doggieLog.red #dlogMsg{color:var(--bad,#f22)}
 #doggieLog.fresh{animation:dlogFresh .45s steps(2) 3}
-@keyframes dlogFresh{0%,100%{border-color:#fff}50%{border-color:#e8c14a}}
+@keyframes dlogFresh{0%,100%{border-color:#fff}50%{border-color:var(--goldtx,#e8c14a)}}
 #doggieLog.red.fresh{animation:dlogFreshRed .45s steps(2) 3}
-@keyframes dlogFreshRed{0%,100%{border-color:#f22}50%{border-color:#fff}}
+@keyframes dlogFreshRed{0%,100%{border-color:var(--bad,#f22)}50%{border-color:#fff}}
 #dlogList .prow{cursor:default;text-align:left}
 /* TRAINED ATTRIBUTES — gold, never white/red: a player must never read "he is weak" as
    "he is hungry". See the TRAINED ATTRIBUTES block in the script. */
 .arow{display:flex;align-items:center;gap:6px;width:100%}
-.alb{flex-shrink:0;width:62px;font-size:6px;letter-spacing:1px;color:#e8c14a;text-align:left}
-.aval{flex-shrink:0;width:26px;font-size:7px;text-align:right;color:#e8c14a}
+.alb{flex-shrink:0;width:62px;font-size:6px;letter-spacing:1px;color:var(--goldtx,#e8c14a);text-align:left}
+.aval{flex-shrink:0;width:26px;font-size:7px;text-align:right;color:var(--goldtx,#e8c14a)}
 .aval.over{color:#fff}
-.abar{position:relative;flex:1;min-width:0;height:8px;border:2px solid #e8c14a;background:#000;display:flex}
+.abar{position:relative;flex:1;min-width:0;height:8px;border:2px solid var(--gold,#e8c14a);background:#000;display:flex}
 .abar.big{height:11px}
 .abar i{display:block;height:100%;background:#e8c14a}
 /* the overfill is its own bright segment riding past the end of the track, so "past full" is
@@ -349,13 +349,13 @@ body.reduce-motion #pkTicker{transition:opacity .18s ease;transform:none}
 .needGrid .nlb{width:24px;font-size:6px;color:#8a8a8a}
 .needGrid .bar{flex:1;height:6px;border:2px solid #fff;background:#000}
 .needGrid .bar i{display:block;height:100%;background:#fff}
-.needGrid .bar.crit{border-color:#f22}
+.needGrid .bar.crit{border-color:var(--bad,#f22)}
 .needGrid .bar.crit i{background:#f22}
 .dlSect{font-size:6px;letter-spacing:2px;color:#8a8a8a;text-align:left;width:100%;margin-top:4px}
-.dlSect.gold{color:#e8c14a}
+.dlSect.gold{color:var(--goldtx,#e8c14a)}
 .dlHint{font-size:6px;letter-spacing:1px;color:#555;text-align:left;width:100%}
 #dlogStats{display:flex;flex-direction:column;gap:6px;width:92%;flex-shrink:0}
-.skillCta{width:100%;border-color:#e8c14a;color:#e8c14a;font-size:7px;padding:7px 4px;letter-spacing:1px}
+.skillCta{width:100%;border-color:var(--goldtx,#e8c14a);color:var(--goldtx,#e8c14a);font-size:7px;padding:7px 4px;letter-spacing:1px}
 .skillCta:active{background:#e8c14a;color:#000}
 /* the gold pip on the log button: a point is waiting to be spent */
 #dlogPts{flex-shrink:0;color:#000;background:#e8c14a;font-size:6px;padding:2px 4px;letter-spacing:1px}
@@ -363,7 +363,7 @@ body.reduce-motion #pkTicker{transition:opacity .18s ease;transform:none}
 /* the assignment panel */
 #skillRows{display:flex;flex-direction:column;gap:10px;width:92%}
 .skillRow{display:grid;grid-template-columns:62px 1fr 26px;grid-template-areas:"lb bar val" "fx fx fx";
-  gap:6px 6px;align-items:center;width:100%;padding:9px 10px;border-color:#e8c14a;text-align:left}
+  gap:6px 6px;align-items:center;width:100%;padding:9px 10px;border-color:var(--goldtx,#e8c14a);text-align:left}
 .skillRow .alb{grid-area:lb}
 .skillRow .abar{grid-area:bar}
 .skillRow .aval{grid-area:val}
@@ -371,9 +371,9 @@ body.reduce-motion #pkTicker{transition:opacity .18s ease;transform:none}
 .skillRow:active{background:#e8c14a}
 .skillRow:active .alb,.skillRow:active .aval,.skillRow:active .afx{color:#000}
 .skillRow.locked{opacity:.35}
-#skillPts{font-size:9px;letter-spacing:2px;color:#e8c14a}
+#skillPts{font-size:9px;letter-spacing:2px;color:var(--goldtx,#e8c14a)}
 #dlogList .dlWhen{color:#8a8a8a;font-size:6px;letter-spacing:1px}
-#dlogList .dlNew{color:#e8c14a}
+#dlogList .dlNew{color:var(--goldtx,#e8c14a)}
 #todoPanel,#supplies,#menuPanel,#careGuidePanel,#settingsPanel,#shopPanel,#nourish,#mailPanel,#dlogPanel,#skillPanel{justify-content:flex-start;padding-top:46px}
 /* THE SCROLLING BODY OF A PANEL. These panels are flex columns with a fixed header, and a flex
    column does not overflow - it SQUASHES, and then whatever was at the bottom is simply off the
@@ -395,15 +395,15 @@ body.reduce-motion #pkTicker{transition:opacity .18s ease;transform:none}
 ::-webkit-scrollbar-thumb{background:#e8c14a;border:2px solid #000;min-height:34px}
 ::-webkit-scrollbar-thumb:active{background:#fff}
 ::-webkit-scrollbar-corner{background:#000}
-html{scrollbar-width:thin;scrollbar-color:#e8c14a #141419}
+html{scrollbar-width:thin;scrollbar-color:var(--goldtx,#e8c14a) #141419}
 /* ...and the one we draw ourselves, for the phone, where none of the above is honoured. Placed
    over the scroller by sbarSync; inert to the touch, so it can never eat a tap meant for a row. */
-.sbar{position:absolute;width:9px;background:#141419;border:2px solid #000;box-sizing:border-box;
+.sbar{position:absolute;width:7px;background:#141419;border:2px solid #000;box-sizing:border-box;
       z-index:9;pointer-events:none;display:none}
 .sbar i{display:block;width:100%;background:#e8c14a}
-#mailBtn.pulse{border-color:#f22;color:#f22;animation:blink .6s steps(2) infinite}
+#mailBtn.pulse{border-color:var(--bad,#f22);color:var(--bad,#f22);animation:blink .6s steps(2) infinite}
 .overpanel .prow{padding:11px 11px;line-height:1.9;border-width:2px}
-.overpanel .prow button{border-color:#e8c14a;color:#e8c14a}
+.overpanel .prow button{border-color:var(--goldtx,#e8c14a);color:var(--goldtx,#e8c14a)}
 .overpanel .prow button:disabled{border-color:#555;color:#555}
 .overpanel .prow button:active:not(:disabled){background:#e8c14a;color:#000}
 .overpanel .prow .nm{font-size:8px;letter-spacing:1px}
@@ -416,7 +416,7 @@ html{scrollbar-width:thin;scrollbar-color:#e8c14a #141419}
 #dogSel{display:flex;gap:8px}
 .dogbtn{flex:1;display:flex;align-items:center;gap:8px;border:3px solid #fff;padding:8px;font-size:7px;text-align:left;line-height:1.6}
 .dogbtn img{width:34px;image-rendering:pixelated;border:2px solid #444}
-.dogbtn.active{border-color:#f22}
+.dogbtn.active{border-color:var(--bad,#f22)}
 .dogbtn.flash{animation:blink .4s steps(2) 4}
 .dogbtn{position:relative;cursor:pointer}
 .staybtn{margin-left:auto;font-size:6px;padding:7px 8px;border:2px solid #888;color:#ccc;background:#000}
@@ -431,7 +431,7 @@ html{scrollbar-width:thin;scrollbar-color:#e8c14a #141419}
 #bFetch{grid-column:3;grid-row:2}
 .prow{display:flex;justify-content:space-between;align-items:center;border:2px solid #fff;background:rgba(255,255,255,.035);padding:9px 10px;font-size:8px;gap:8px}
 /* the balance you are about to spend, stated before the list — as in the park shop */
-.wallet{display:flex;align-items:center;gap:8px;border:2px solid #e8c14a;color:#e8c14a;
+.wallet{display:flex;align-items:center;gap:8px;border:2px solid var(--gold,#e8c14a);color:var(--goldtx,#e8c14a);
         padding:7px 16px;font-size:9px;letter-spacing:2px;margin-bottom:2px}
 /* a scrolled list should look scrolled, not chopped off mid-card */
 .scrollfade{position:relative}
@@ -440,12 +440,12 @@ html{scrollbar-width:thin;scrollbar-color:#e8c14a #141419}
 .prow.locked{opacity:.4}
 .prow .nm{line-height:1.6}
 .prow button{font-size:7px;padding:6px 8px}
-.bar.attn{border-color:#f22;animation:blink .5s steps(2) infinite}
+.bar.attn{border-color:var(--bad,#f22);animation:blink .5s steps(2) infinite}
 #bMenu{font-size:7px}
 .menurow{width:100%;text-align:left;font-size:8px;padding:14px 12px;line-height:1.6}
 .settingrow{display:flex;justify-content:space-between;align-items:center;border:3px solid #fff;padding:10px 12px;font-size:8px;width:100%}
 .settingrow button{font-size:7px;padding:6px 10px}
-.settinghead{display:block;text-align:left;width:100%;font-size:7px;color:#f22;letter-spacing:2px;margin-top:2px}
+.settinghead{display:block;text-align:left;width:100%;font-size:7px;color:var(--bad,#f22);letter-spacing:2px;margin-top:2px}
 .rangewrap{display:flex;align-items:center;gap:8px}
 .rangewrap input[type=range]{-webkit-appearance:none;appearance:none;width:90px;height:4px;background:#333;border:2px solid #fff;outline:none;cursor:pointer}
 .rangewrap input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:14px;height:14px;background:#fff;border:2px solid #000;cursor:pointer}
@@ -453,7 +453,7 @@ html{scrollbar-width:thin;scrollbar-color:#e8c14a #141419}
 .rangewrap input[type=range]::-moz-range-track{background:#333;height:4px}
 .rangewrap span{font-size:7px;width:26px;text-align:right;color:#8a8a8a}
 #careGuidePanel .lines{text-align:left;width:88%;max-height:64vh;overflow-y:auto;padding:2px 4px}
-#careGuidePanel .lines .gh{color:#f22;letter-spacing:1px}
+#careGuidePanel .lines .gh{color:var(--bad,#f22);letter-spacing:1px}
 
 /* HOME ACCORDION */
 .acc{width:100%;text-align:center;font-size:10px;padding:14px 8px;position:relative;border-width:3px}
@@ -493,7 +493,7 @@ body.reduce-motion .screen.screen-in{animation:none}
    the coin along with the number rather than leaving it a green coin over a red total */
 .walletRow{display:flex;align-items:center;gap:4px}
 #moneyRow{color:#3fdc7a}
-#bonesRow{color:#e8c14a;cursor:pointer}
+#bonesRow{color:var(--goldtx,#e8c14a);cursor:pointer}
 #bonesRow:active{opacity:.6}
 /* each wallet icon keeps its own aspect ratio -- the bone is a wide 16:10 shape, the coin round,
    so a single square box would squash one of them */
@@ -518,7 +518,7 @@ body.reduce-motion .screen.screen-in{animation:none}
 .charm .nm{font-size:8px}
 .charm .fx{color:#aaa;min-height:30px}
 .charm.locked{opacity:.35}
-.charm.eq{border-color:#f22}
+.charm.eq{border-color:var(--bad,#f22)}
 #footer{padding:6px 10px;border-top:3px solid #fff;display:flex;justify-content:space-between;align-items:center;font-size:7px;color:#666}
 /* CAPPED, NOT OPEN-ENDED. This used to grow with every dev button added, and #home is a fixed-
    height flex column - past a point the devbar pushed the footer, and the DEVTOGGLE SPAN INSIDE
@@ -534,17 +534,17 @@ body.reduce-motion .screen.screen-in{animation:none}
 #devbar button{flex:1;font-size:6px;padding:5px 3px;border-color:#555;color:#aaa}
 /* A SECTION LABEL TAKES THE WHOLE ROW. flex-basis:100% inside a wrapping flex row is the only way
    to force a break, so the buttons after it start a fresh line instead of trailing off the label. */
-.devsect{flex:0 0 100%;font-size:6px;letter-spacing:2px;color:#e8c14a;padding:6px 2px 1px;
+.devsect{flex:0 0 100%;font-size:6px;letter-spacing:2px;color:var(--goldtx,#e8c14a);padding:6px 2px 1px;
          border-top:2px solid #2a2a2a;margin-top:2px}
 .devsect:first-child{border-top:none;margin-top:0}
 /* The status chip: what the window/curse/clock actually are RIGHT NOW, so a dev tap can be checked
    against something rather than assumed. Red when the room is open or he is cursed. */
 .devstat{flex:0 0 100%;font-size:6px;letter-spacing:1px;color:#8a8a8a;padding:5px 6px;
          border:2px solid #333;background:#0a0a0a;line-height:1.7}
-.devstat.bad{color:#f66;border-color:#f22}
-#devbar button.dvamp{border-color:#f22;color:#f66}
+.devstat.bad{color:#f66;border-color:var(--bad,#f22)}
+#devbar button.dvamp{border-color:var(--bad,#f22);color:#f66}
 #devbar button.dvamp:active{background:#f22;color:#000}
-#devbar button.dgold{border-color:#e8c14a;color:#e8c14a}
+#devbar button.dgold{border-color:var(--goldtx,#e8c14a);color:var(--goldtx,#e8c14a)}
 #devbar button.dgold:active{background:#e8c14a;color:#000}
 /* THE SECRET BUTTON ITSELF ESCAPES THE FLOW ENTIRELY, so capping the devbar above is a belt this
    is the braces for. Pinned to the corner of the home screen, above every overlay that screen can
@@ -652,24 +652,24 @@ body.reduce-motion .overpanel.show{transition:opacity .12s linear,visibility 0s 
 .overpanel h2{font-size:15px;letter-spacing:2px}
 /* THE LEGACY pick and THE WALL's portraits: gold for the line, the house black-and-white for the rest */
 #legacyPanel,#memPanel{z-index:56;gap:10px}
-.lg-kick{color:#e8c14a;font-size:9px;letter-spacing:3px}
+.lg-kick{color:var(--goldtx,#e8c14a);font-size:9px;letter-spacing:3px}
 .lg-blood{font-size:8px;line-height:1.7;color:#ddd}
-.lg-blood b{color:#e8c14a;font-weight:normal}
+.lg-blood b{color:var(--goldtx,#e8c14a);font-weight:normal}
 .lg-sub{font-size:7px;line-height:1.8;color:#999;max-width:88%}
 .lg-list{display:flex;flex-direction:column;gap:6px;width:88%;max-height:68%;overflow-y:auto}
 .lg-perk,.lg-go{display:flex;flex-direction:column;gap:5px;align-items:flex-start;text-align:left;padding:8px 12px;
   border:3px solid #fff;background:#000;color:#fff;font-family:inherit;cursor:pointer}
-.lg-perk b{font-size:10px;font-weight:normal;color:#e8c14a}
+.lg-perk b{font-size:10px;font-weight:normal;color:var(--goldtx,#e8c14a)}
 .lg-perk span{font-size:7px;color:#bbb;line-height:1.6}
 .lg-perk:active{background:#e8c14a}
 .lg-perk:active b,.lg-perk:active span{color:#000}
 .lg-perk.had{border-color:#444;opacity:.55;cursor:default}
 .lg-perk.had b{color:#888}
 .lg-go{align-items:center;font-size:10px}
-.lg-all{font-size:8px;color:#e8c14a;line-height:1.8}
+.lg-all{font-size:8px;color:var(--goldtx,#e8c14a);line-height:1.8}
 #memImg{width:42%;max-width:170px;aspect-ratio:4/5;object-fit:cover;border:3px solid #fff;outline:3px solid #e8c14a;outline-offset:3px;filter:sepia(.25)}
 .mem-perks{display:flex;flex-direction:column;gap:5px;font-size:8px;line-height:1.6}
-.mem-h{color:#e8c14a;font-size:7px;letter-spacing:2px;margin-top:6px}
+.mem-h{color:var(--goldtx,#e8c14a);font-size:7px;letter-spacing:2px;margin-top:6px}
 .mem-l{color:#fff}
 .mem-l.dim{color:#777}
 /* #start (the title/cold-open screen) sits at z-index:50, above every ordinary overpanel — but
@@ -760,7 +760,7 @@ body.reduce-motion .overpanel.show{transition:opacity .12s linear,visibility 0s 
    the bottom of #app where every screen's own control row also lives; without this a visible
    toast blocks taps to whatever's underneath it (e.g. Delivery Driver's THROW/HOLD row) */
 #toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:#000;border:3px solid #fff;padding:8px 12px;font-size:8px;z-index:60;display:none;max-width:88%;text-align:center;line-height:1.6;pointer-events:none}
-#toast.red{border-color:#f22;color:#f22}
+#toast.red{border-color:var(--bad,#f22);color:var(--bad,#f22)}
 .hidden{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 body.reduce-motion *{animation:none!important}
@@ -794,7 +794,7 @@ body.reduce-motion #herdMap,body.reduce-motion #herdPanel{animation:none;opacity
   gap:10px;align-items:stretch;text-align:center;animation:hrPop .5s cubic-bezier(.2,1.6,.4,1) both;box-shadow:0 0 0 3px #1b140c,0 10px 0 rgba(0,0,0,.35)}
 @keyframes hrPop{from{transform:scale(.6) translateY(20px);opacity:0}to{transform:none;opacity:1}}
 .hr-top{display:flex;flex-direction:column;gap:6px}
-.hr-kick{font-size:7px;letter-spacing:2px;color:#e8c14a}
+.hr-kick{font-size:7px;letter-spacing:2px;color:var(--goldtx,#e8c14a)}
 .hr-field{font-size:13px;letter-spacing:1px;color:#fff}
 .hr-head{font-size:15px;color:#7fd46a;letter-spacing:1px;text-shadow:2px 2px 0 #000;animation:hrHead 1.2s ease .2s both}
 @keyframes hrHead{0%{transform:scale(.4);opacity:0}45%{transform:scale(1.2);opacity:1}70%{transform:scale(.95)}100%{transform:none}}
@@ -841,9 +841,9 @@ body.reduce-motion #herdMap,body.reduce-motion #herdPanel{animation:none;opacity
 .hr-goal b{color:#9fd3ff;font-weight:normal}
 .hr-goal em{font-style:normal;color:#6a6a62}
 .hr-move{font-size:7px;letter-spacing:1px;color:#f6f2e8}
-.hr-move b{color:#e8c14a;font-weight:normal}
+.hr-move b{color:var(--goldtx,#e8c14a);font-weight:normal}
 .hr-tag{font-size:6px;letter-spacing:1px;color:#b9b9a8;line-height:1.6}
-.hr-tag.tip{color:#e8c14a}
+.hr-tag.tip{color:var(--goldtx,#e8c14a)}
 .hr-saved{font-size:5px;letter-spacing:1px;color:#6a8a5a}
 .hr-saved.bad{color:#ff6a5f}
 .hr-btns{display:flex;gap:8px;margin-top:2px}
@@ -859,7 +859,7 @@ body.reduce-motion #herdMap,body.reduce-motion #herdPanel{animation:none;opacity
 #hmCardHead{font-size:9px;letter-spacing:1px;margin-bottom:8px}
 #hmCardLine{font-size:7px;line-height:1.9;color:#ccc}
 #hmCardSaved{font-size:6px;letter-spacing:1px;color:#6a6a72;margin-top:6px}
-#hmCardSaved.bad{color:#f22}
+#hmCardSaved.bad{color:var(--bad,#f22)}
 #hmCard.pop{animation:hmCardIn .42s cubic-bezier(.2,1.35,.4,1) both}
 @keyframes hmCardIn{from{transform:translateY(26px) scale(.94);opacity:0}}
 #hmCardStars{display:flex;gap:12px;margin:0 0 9px}
@@ -870,7 +870,7 @@ body.reduce-motion #herdMap,body.reduce-motion #herdPanel{animation:none;opacity
   clip-path:polygon(50% 0,62% 34%,98% 35%,69% 57%,80% 92%,50% 71%,20% 92%,31% 57%,2% 35%,38% 34%)}
 .hs.on b{background:#e8c14a;animation:hsPop .5s cubic-bezier(.2,1.7,.4,1) both}
 @keyframes hsPop{0%{transform:scale(0) rotate(-60deg)}100%{transform:scale(1) rotate(0)}}
-#hmCardTag{font-size:6px;letter-spacing:1px;color:#e8c14a;margin-top:7px;line-height:1.8}
+#hmCardTag{font-size:6px;letter-spacing:1px;color:var(--goldtx,#e8c14a);margin-top:7px;line-height:1.8}
 #hmCardTag:empty{display:none}
 #hmCardTag.tip{color:#9fd3e6}
 .hm-stars{display:flex;gap:3px;flex:none}
@@ -880,7 +880,7 @@ body.reduce-motion #herdMap,body.reduce-motion #herdPanel{animation:none;opacity
 .hm-go{flex:none;font-size:7px;color:#1b140c;background:#e8c14a;padding:5px 6px}
 .hm-node{transition:transform .08s ease}
 .hm-node:active{transform:scale(.97)}
-.hm-node.st-open{border-color:#e8c14a;animation:hmNext 1.6s ease-in-out infinite}
+.hm-node.st-open{border-color:var(--goldtx,#e8c14a);animation:hmNext 1.6s ease-in-out infinite}
 @keyframes hmNext{50%{box-shadow:0 0 0 3px rgba(232,193,74,.3),0 0 18px rgba(232,193,74,.45)}}
 .hm-node.hm-new{animation:hmNew .8s ease 3,hmNext 1.6s ease-in-out 2.4s infinite}
 @keyframes hmNew{0%,100%{transform:scale(1)}40%{transform:scale(1.05);box-shadow:0 0 0 4px #e8c14a,0 0 26px rgba(232,193,74,.8)}}
@@ -903,8 +903,8 @@ body.reduce-motion #herdMap,body.reduce-motion #herdPanel{animation:none;opacity
 .hm-post{width:2px;height:18px;visibility:hidden}
 /* YOUR FLOCK: the one number that matters on this screen */
 #hmFlock{display:flex;flex-direction:column;align-items:center;gap:4px;background:rgba(10,14,8,.8);border:3px solid #fff;padding:8px 18px 9px;margin-top:2px}
-#hmFlock.full{border-color:#e8c14a}
-.hmf-lbl{font-size:7px;letter-spacing:2px;color:#e8c14a}
+#hmFlock.full{border-color:var(--goldtx,#e8c14a)}
+.hmf-lbl{font-size:7px;letter-spacing:2px;color:var(--goldtx,#e8c14a)}
 .hmf-n{font-size:30px;line-height:1;color:#fff;letter-spacing:1px;text-shadow:3px 3px 0 #1b140c}
 .hmf-n small{font-size:14px;color:#b9b9a8}
 .hmf-bar{display:block;width:150px;height:6px;background:#3a3a32;border:1px solid #1b140c}
@@ -920,12 +920,12 @@ body.reduce-motion #herdMap,body.reduce-motion #herdPanel{animation:none;opacity
 #hmCardBonus:empty{display:none}
 #hmCardBonus{margin:0 0 8px;display:flex;flex-direction:column;gap:4px}
 .hmc-flock{font-size:8px;letter-spacing:1px;color:#fff}
-.hmc-flock b{color:#e8c14a}
+.hmc-flock b{color:var(--goldtx,#e8c14a)}
 .hmc-flock .up{color:#7fd46a}
 .hmc-flock .down{color:#ff6a5f}
 .hmc-goal{font-size:6px;letter-spacing:1px;color:#8a8a92}
 .hmc-goal.done{color:#cfe8c0}
-.hmc-goal.fresh b{color:#e8c14a}
+.hmc-goal.fresh b{color:var(--goldtx,#e8c14a)}
 .hm-node[data-lv="4"]{margin-top:34px}
 .hm-node.st-wait{border-color:#c9a94a}
 .hm-wait{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:42px;padding:5px 4px 4px;border:2px solid rgba(255,255,255,.22);background:rgba(0,0,0,.35)}
@@ -933,7 +933,7 @@ body.reduce-motion #herdMap,body.reduce-motion #herdPanel{animation:none;opacity
 .hm-wait i{font-style:normal;font-size:5px;letter-spacing:1px;color:#8a8a92;margin-top:4px}
 .hm-wait.on{border-color:#f6f2e8;background:#f6f2e8}
 .hm-wait.on b,.hm-wait.on i{color:#1b140c}
-.hm-node.st-open .hm-wait.on{background:#e8c14a;border-color:#e8c14a}
+.hm-node.st-open .hm-wait.on{background:#e8c14a;border-color:var(--goldtx,#e8c14a)}
 .hm-plat{display:flex;flex-wrap:wrap;gap:3px 4px;align-items:center;padding-left:3px}
 .hm-plat i{display:block;width:9px;height:7px;background:#f6f2e8;border:1px solid #1b140c;border-radius:4px 4px 3px 3px;position:relative}
 .hm-plat i::before{content:"";position:absolute;left:-4px;top:1px;width:3px;height:4px;background:#1b140c;border-radius:1px}
@@ -1078,7 +1078,7 @@ html[data-theme] #hud{border-bottom-color:var(--line)}
 html[data-theme] #footer{border-top-color:var(--line);color:var(--mute)}
 html[data-theme] .ctrlrow{border-top-color:var(--line)}
 html[data-theme] .prow,html[data-theme] .settingrow{border-color:var(--line-soft);background:var(--card);border-radius:var(--radc)}
-html[data-theme] .overpanel .prow button{border-color:var(--gold);color:var(--gold)}
+html[data-theme] .overpanel .prow button{border-color:var(--gold);color:var(--goldtx)}
 html[data-theme] .overpanel .prow button:active:not(:disabled){background:var(--gold);color:var(--bg-panel)}
 html[data-theme] .settinghead{color:var(--acc)}
 html[data-theme] .sect,html[data-theme] .overpanel .tiny,html[data-theme] #dlogMore,html[data-theme] .breed .ba{color:var(--mute)}
@@ -1103,7 +1103,7 @@ html[data-theme] #startDog{border-color:var(--line);border-radius:calc(var(--rad
 html[data-theme] #dogNameIn{background:var(--card);color:var(--ink);border-color:var(--line);border-radius:var(--rad)}
 html[data-theme] #start .warn{color:var(--acc)}
 html[data-theme] #startCopy{color:var(--mute)}
-html[data-theme] .wallet{border-color:var(--gold);color:var(--gold);border-radius:var(--radc)}
+html[data-theme] .wallet{border-color:var(--gold);color:var(--goldtx);border-radius:var(--radc)}
 html[data-theme] #copyBody{color:var(--ink)}
 html[data-theme] #copyBody h3{color:var(--gold)}
 html[data-theme] #copyBody .cr-own,html[data-theme] #copyBody b{color:var(--head)}
@@ -1506,6 +1506,133 @@ html:not([data-theme]) .overpanel .pscroll > button,html:not([data-theme]) .over
 html:not([data-theme]) .overpanel .pscroll > button:active,html:not([data-theme]) .overpanel > button:active,html:not([data-theme]) #mainGrid button:active{
   transform:translate(3px,3px);box-shadow:0 0 0 #2b2b2b}
 html:not([data-theme]) .overpanel .prow{box-shadow:3px 3px 0 #1f1f1f}
+/* ==================== HOUSE STYLE ====================
+   The park shop's hand, made the rule for every panel and screen. One heading size with the red
+   stamp rule under it; one close button, big enough for a thumb; every row a slab with a hard
+   shadow; every price or action inside a row a dog tag with a punched hole; the pad's tiles
+   square slabs like everything else. Colours come from the theme variables, with CLASSIC's as the
+   fallback, so the ten themes still restyle all of it. */
+:root{--hs-slab:#2b2b2b;--hs-red:#f22}
+html[data-theme]{--hs-slab:rgba(0,0,0,.22);--hs-red:var(--bad)}
+.overpanel h2{font-size:15px;letter-spacing:2px;line-height:1.3;position:relative}
+html:not([data-theme]) .overpanel h2{padding-bottom:14px}
+/* themes draw their own heading furniture (BISCUIT's paws, CONCRETE's bar), so the stamp rule is CLASSIC's */
+html:not([data-theme]) .overpanel h2::after{content:"";position:absolute;left:50%;bottom:0;width:28px;height:4px;margin-left:-14px;background:var(--hs-red)}
+.pclose{top:10px;left:10px;font-size:7px;padding:9px 11px 8px;letter-spacing:1px;border-width:2px;z-index:3;box-shadow:3px 3px 0 var(--hs-slab)}
+.pclose:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--hs-slab)}
+.overpanel .prow{box-shadow:3px 3px 0 var(--hs-slab)}
+.overpanel .prow button{position:relative;padding:7px 8px 6px 18px;border-width:2px;white-space:nowrap;flex:none}
+.overpanel .prow button::before{content:"";position:absolute;left:5px;top:50%;width:4px;height:4px;margin-top:-4px;border:2px solid currentColor;border-radius:50%}
+.overpanel .prow button:disabled::before{opacity:.45}
+/* the scroller leaves room on the right for the slabs' shadows and a quieter bar */
+.pscroll{padding:2px 9px 18px 2px}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{border-width:1px}
+/* menu rows: left-aligned slabs with a red pip where the glyph used to be (the pixel face has none) */
+.menurow{position:relative;padding:15px 12px 14px 26px;letter-spacing:1px}
+.menurow::before{content:"";position:absolute;left:11px;top:50%;width:6px;height:6px;margin-top:-3px;background:currentColor}
+.menurow.red::before{background:var(--hs-red)}
+/* the home bar: tabs of one height, on slabs */
+#home #hud{align-items:stretch}
+#home #hud button.tiny{box-shadow:2px 2px 0 var(--hs-slab);padding:7px 7px 6px}
+#home #hud button.tiny:active{transform:translate(2px,2px);box-shadow:none}
+#doggieLog{box-shadow:3px 3px 0 var(--hs-slab)}
+/* CLASSIC's pad: the rounded glass tiles become slabs like every other button in the game */
+html:not([data-theme]) .gdeck button.gd-act{border-radius:0;border:3px solid #fff;
+  background:linear-gradient(90deg,rgba(255,255,255,.22) calc(var(--cd,0)*100%),transparent 0),rgba(0,0,0,.82);
+  box-shadow:4px 4px 0 rgba(0,0,0,.6)}
+html:not([data-theme]) .gdeck button.gd-act:active{transform:translate(4px,4px);box-shadow:0 0 0 rgba(0,0,0,.6)}
+html:not([data-theme]) .gdeck .gd-moves button.pk-ab{border-radius:0}
+html:not([data-theme]) #pkBottomBtns button{box-shadow:2px 2px 0 rgba(0,0,0,.6)}
+/* the toast speaks in the same slab */
+#toast{box-shadow:4px 4px 0 var(--hs-slab)}
+/* the small CANCEL / CLOSE that sit at the foot of a panel: the same slab as the one at the top */
+.overpanel > button.tiny:not(.pclose){font-size:7px;padding:9px 14px 8px;letter-spacing:1px;border-width:2px;box-shadow:3px 3px 0 var(--hs-slab)}
+.overpanel > button.tiny:not(.pclose):active{transform:translate(3px,3px);box-shadow:none}
+
+/* ==================== UI TESTER, ROUND 1 ====================
+   What the ui-tester agent (.claude/agents/ui-tester.md, tools/ui-audit.mjs) found across the eleven
+   themes at 390 and 360 wide, fixed in one place. */
+/* the scrollbar stood ON the content: it is laid 9px in from the scroller's right edge, so every
+   scroller now keeps 18px clear on the right - the bar, and a real gap between it and the rows */
+.pscroll,#treeBody,#resLines,#preLines,#todoList,#mailList,#dlogList,#suppliesList,#nourishList,#gooutList,#shopScroll,#mystList,#careGuidePanel .lines{padding-right:26px!important}
+/* thumb targets: nothing a player taps is under 32px, row tags 34 */
+.overpanel .prow button{min-height:34px}
+.pclose{min-height:34px}
+#setSound,#setMusic{min-height:34px;min-width:52px}
+#globalMusicBtn{width:36px;height:36px;font-size:15px}
+#pkEndRunBtn,#pkSettingsBtn{min-height:32px}
+#pkSettingsBtn{min-width:32px}
+#pkQuests .qh{min-height:30px}
+/* a panel taller than the screen scrolls from its top instead of losing both ends, and the
+   centred ones keep the music button's corner clear */
+.overpanel{justify-content:safe center;overflow-y:auto}
+#result,#pre,#choice,#moneyPick,#goout,#welcomeBack,#bedtimePanel,#carry{padding-bottom:64px}
+#copyPanel{justify-content:flex-start;padding-top:52px}
+/* the title's warning sits on its own ground so the falling bones cannot run through it */
+#start .warn{background:var(--bg,#000);padding:6px 10px}
+/* park shop: the two tiles cannot push past the edge on a narrow phone, and nothing is under 7px */
+#pkShopUI .ps-utils{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#pkShopUI .ps-util{min-width:0;gap:7px;padding:8px}
+#pkShopUI .ps-util .ps-tx{min-width:0}
+#pkShopUI .ps-fx{font-size:7.5px}
+#pkShopUI .ps-util .ps-s,#pkShopUI .ps-charm .ps-k,#pkShopUI .ps-kick,#pkShopUI .ps-tag{font-size:7px}
+@media (max-width:370px){ #pkShopUI .ps-util .ps-ic{display:none} #pkShopUI .ps-util .ps-price{padding-left:13px} }
+/* SPATIAL's panel colour is glass; the shop needs a floor, and a picked card needs a solid ink */
+html[data-theme="spatial"] #pkShopUI{--ps-bg:#22123d}
+/* the needs and training meters and the menu's stats card take the theme's inks */
+html[data-theme] .needGrid .nlb,html[data-theme] .mrow .lb{color:var(--ink)}
+html[data-theme] .needGrid .bar,html[data-theme] .bar{border-color:var(--line);background:transparent}
+html[data-theme] .needGrid .bar i,html[data-theme] .bar i{background:var(--ink)}
+html[data-theme] .abar{background:transparent}
+html[data-theme] .dlHint{color:var(--mute)}
+/* headings that wrapped on a 360 phone in the big-type themes */
+html[data-theme="maison"] #start h1{font-size:44px;letter-spacing:.1em;white-space:nowrap}
+html[data-theme="maison"] .overpanel h2{font-size:24px}
+html[data-theme="scrapbook"] .overpanel h2{font-size:20px}
+html[data-theme="riso"] .overpanel h2{font-size:22px}
+@media (max-width:370px){ html[data-theme="maison"] .overpanel h2{font-size:21px} html[data-theme="scrapbook"] .overpanel h2,html[data-theme="riso"] .overpanel h2{font-size:18px} }
+
+/* ==================== UI TESTER, ROUND 3 ==================== */
+/* short phones: lift the music button off PLAY FETCH's corner, down beside the streak strip */
+@media (max-height:700px){#app:not(.in-park) #globalMusicBtn{bottom:40px}}
+/* supplies: two columns on narrow phones so words like SHAMPOO never break the grid */
+@media (max-width:370px){#suppliesList{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+#suppliesList>*{min-width:0}
+/* pocket: last greys in the save card */
+html[data-theme="pocket"] #saveLast,html[data-theme="pocket"] #saveStatus,html[data-theme="pocket"] #saveCard [style*="8a8a8a"]{color:var(--ink)!important}
+/* riso: NEW GAME in the blue ink */
+html[data-theme="riso"] #mNewGame{color:#0078bf!important}
+/* ==================== UI TESTER, ROUND 2 ==================== */
+/* the scrollbar: 26px kept clear on the right, the bar 7px in the last of it, so a row's shadow
+   ends a clear 16px short of the bar; and the bar takes the theme's colours, not CLASSIC's gold */
+html[data-theme] .sbar{background:var(--line-soft);border-color:transparent}
+html[data-theme] .sbar i{background:var(--goldtx)}
+html[data-theme] ::-webkit-scrollbar-thumb{background:var(--goldtx)}
+html[data-theme] ::-webkit-scrollbar-track{background:var(--line-soft)}
+/* the music button would sit on a panel's scrollbar and its foot buttons; a panel has its own
+   MUSIC switch in Settings, so the floating one steps aside while any panel is up */
+#app:has(.overpanel.show) #globalMusicBtn,#app:has(#choice.show) #globalMusicBtn{display:none}
+/* the last few thumb targets */
+#goClose,#mpCancel{min-height:34px}
+#doggieLog{min-height:34px}
+#pkQuests .qh{min-height:32px}
+/* the menu's save card wrote its gold inline; it takes the theme's now */
+#saveCard [style*="e8c14a"],#saveBones{color:var(--goldtx,#e8c14a)!important}
+html[data-theme] #saveCard{border-color:var(--line)!important}
+/* a heading bar under the close button on a narrow TERMINAL */
+#goout{justify-content:flex-start;padding-top:52px}
+/* SPATIAL: a picked card is a solid pale glass with dark ink */
+html[data-theme="spatial"] #pkShopUI .ps-card.sel{background:#e9e2ff}
+html[data-theme="spatial"] #pkShopUI .ps-card.sel .ps-name,html[data-theme="spatial"] #pkShopUI .ps-card.sel .ps-fx,html[data-theme="spatial"] #pkShopUI .ps-card.sel .ps-price{color:#1a0d33;border-color:#1a0d33}
+html[data-theme="spatial"] #pkShopUI .ps-card.sel .ps-ic canvas{filter:invert(1) brightness(.2)}
+/* RISO: the title never breaks its word, and the warning is in the blue ink */
+html[data-theme="riso"] #start h1{white-space:nowrap}
+@media (max-width:370px){ html[data-theme="riso"] #start h1{font-size:46px} }
+html[data-theme="riso"] #start .warn{color:#0078bf}
+/* POCKET: the quiet labels in the log and the to-do read in the dark green ink */
+html[data-theme="pocket"] .dlSect,html[data-theme="pocket"] #dlogList .dlWhen,html[data-theme="pocket"] #todoList .tiny,html[data-theme="pocket"] .overpanel .tiny,html[data-theme="pocket"] #shopWallet{color:var(--ink)!important}
+html[data-theme="pocket"] #shopWallet{border-color:var(--ink)!important}
 @media (max-width:360px){ #pkShopUI .ps-cards{gap:6px} #pkShopUI .ps-name{font-size:7px} #pkShopUI .ps-fx{font-size:6.5px} }
 @media (max-height:640px){ #pkShopUI .ps-card{min-height:166px;padding-top:18px;gap:7px} #pkShopUI .ps-sheet{gap:11px;justify-content:flex-start} }
 </style>
@@ -1633,7 +1760,7 @@ html:not([data-theme]) .overpanel .prow{box-shadow:3px 3px 0 #1f1f1f}
         </div>
         <div id="footer">
           <span id="bests">BEST &#8212;</span>
-          <span id="devToggle">v0.424a</span>
+          <span id="devToggle">v0.426a</span>
         </div>
       </div>
 
@@ -1683,7 +1810,7 @@ html:not([data-theme]) .overpanel .prow{box-shadow:3px 3px 0 #1f1f1f}
       <!-- TO-DO -->
       <div id="todoPanel" class="overpanel">
         <button class="tiny pclose" id="todoClose">&#10005; CLOSE</button>
-        <button class="tiny pclose" id="mailBtn" style="left:auto;right:8px" title="ALERTS">&#9993;</button>
+        <button class="tiny pclose" id="mailBtn" style="left:auto;right:10px" title="ALERTS">ALERTS</button>
         <h2>TO-DO</h2>
         <div id="todoList" style="display:flex;flex-direction:column;gap:8px;width:88%;max-height:66%;overflow-y:auto"></div>
       </div>
@@ -1721,7 +1848,7 @@ html:not([data-theme]) .overpanel .prow{box-shadow:3px 3px 0 #1f1f1f}
       <div id="supplies" class="overpanel">
         <button class="tiny pclose" id="supClose">&#10005; CLOSE</button>
         <h2>SUPPLIES LIST</h2>
-        <div id="suppliesList" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:94%;max-height:58vh;overflow-y:auto"></div>
+        <div id="suppliesList" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:94%;max-height:58vh;overflow-y:auto"></div>
       </div>
 
       <!-- THE MYSTERIOUS DOG -->
@@ -11685,8 +11812,8 @@ function renderShop(){
   renderShopSup();
   const wl=$("#shopWallet"), wi=$("#walletIcn");
   if(wl){ const neg=S.money<0; wl.textContent=(neg?"-£":"£")+Math.abs(S.money);
-          wl.parentElement.style.borderColor=neg?"#f22":"#e8c14a";
-          wl.parentElement.style.color=neg?"#f22":"#e8c14a"; }
+          wl.parentElement.style.borderColor=neg?"#f22":"";
+          wl.parentElement.style.color=neg?"#f22":""; }
   if(wi && !wi.src) wi.src=ICONS.kibble;
 }
 
@@ -13882,7 +14009,7 @@ function sbarSync(el){
   const th=Math.max(24, H*H/T);
   S.bar.style.display="block";
   S.bar.style.top=(r.top-hr.top)+"px";
-  S.bar.style.left=(r.right-hr.left-9)+"px";
+  S.bar.style.left=(r.right-hr.left-7)+"px";
   S.bar.style.height=H+"px";
   S.th.style.height=th+"px";
   S.th.style.transform="translateY("+((H-th)*clamp(el.scrollTop/(T-H),0,1))+"px)";
@@ -28594,6 +28721,26 @@ function pkShopUISync(){
   return false;
 }
 
+/* THE PIXEL FACE HAS NO SYMBOLS. Press Start 2P carries no ◆ ♥ © ≡ ✕ ▣, so every heading, close
+   button and menu row that led with one was drawing a stray dot from a fallback font. The leading
+   symbol comes off (the house style draws a proper pip or rule in its place); anything that is
+   ONLY a symbol, like the alerts envelope, is left alone. Run once on load and again whenever a
+   panel opens, since some headings are written at that moment. */
+function hsTidy(root){
+  const re=/^[^A-Za-z0-9\u00a3\-+(\s]\s+(?=\S)/;
+  for(const el of (root||document).querySelectorAll(HS_TIDY)){
+    const n=el.firstChild;
+    if(n && n.nodeType===3 && re.test(n.nodeValue)) n.nodeValue=n.nodeValue.replace(re,"");
+  }
+}
+const HS_TIDY=".overpanel h2, .pclose, .menurow, .prow .nm, .prow > span, button.tiny";
+hsTidy(document);
+// rows and the home bar are rewritten while they are on screen, so they are re-tidied as they change
+(function(){
+  let q=0;
+  const mo=new MutationObserver(()=>{ if(q) return; q=requestAnimationFrame(()=>{ q=0; hsTidy(document); }); });
+  for(const el of document.querySelectorAll(".overpanel, #choice, #hud")) mo.observe(el,{childList:true,subtree:true});
+})();
 /* ============================================================================================
    BONES MOTION - the same hand as the park shop, everywhere else. Every overlay panel in the
    game opens by having .show added, so one observer covers all of them without touching a single
@@ -28607,6 +28754,7 @@ function pkShopUISync(){
   const done=el=>{ el.style.transform=""; el.style.opacity=""; };
   const ROWS=".prow, .settingrow, .pscroll > button, :scope > button, :scope > .lines, .dogbtn, .skillRow, .themeSw, .wallet";
   function enter(p){
+    hsTidy(p);
     if(SETTINGS.reduceMotion) return;
     const h=p.querySelector("h2");
     if(h && h.offsetParent) A.animate(h,{scale:[1.7,1], opacity:{from:0,to:1,ease:"steps(2)"}, duration:240, ease:"steps(3)", onComplete:()=>done(h)});
