@@ -45,4 +45,4 @@ A mobile-first pixel dog game: raise BONES on the DOGCAM, fight off the DOGPARK,
 
 - Run `./website/build.sh` before uploading it. It copies the newest `bones-v*.html` to `website/play/index.html`, which the PLAY buttons open, and puts the version in the footer. That copy is gitignored.
 - Set `ITCH_URL` near the bottom of `website/index.html` to the itch.io page to show the GET IT ON ITCH.IO buttons.
-- Upload the whole `website/` folder to any static host (GitHub Pages, Netlify, itch.io's own HTML upload).
+- **It's live on GitHub Pages** at https://sosejjdawgg.github.io/BONES/. `.github/workflows/pages.yml` runs `build.sh` and redeploys on every push to main that changes `website/` or the game, so a new version goes up on its own. You can also run it by hand from the Actions tab (Website, Run workflow).
