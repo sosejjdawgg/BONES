@@ -2,7 +2,7 @@
 
 A mobile-first pixel dog game: raise BONES on the DOGCAM, fight off the DOGPARK, survive DOGPARK UNLEASHED and WOLFIE, and herd sheep up the mountain.
 
-**To play, open `bones-v0.426a.html` in a browser.** That one file is the whole game, with all art, sound, fonts and code inline. It needs no server, no build step and no other files.
+**To play, open `bones-v0.427a.html` in a browser.** That one file is the whole game, with all art, sound, fonts and code inline. It needs no server, no build step and no other files.
 
 ## What's in the repo
 

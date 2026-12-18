@@ -500,12 +500,8 @@ body.reduce-motion .screen.screen-in{animation:none}
 .wicon{height:10px;flex:none;display:block}
 .wbone{width:16px}
 #hudBones{font-size:12px;white-space:nowrap}
-/* THE PLAY CONTROLS WIN THE ARGUMENT. .body and #devbar are siblings competing for one column, and
-   without this the dev bar took its full cap and squeezed the body below the height of the main
-   button grid - PLAY FETCH ended up under the bar, which is the "dev menu blocks options" trap all
-   over again. A min-height here makes the BAR the thing that gives way, and the bar can afford to:
-   it scrolls, and the grid does not. (overflow-y:auto already resolves the flex default
-   min-height:auto to 0, so without an explicit floor this box will shrink to nothing.) */
+/* A FLOOR FOR THE PLAY CONTROLS. overflow-y:auto resolves the flex default min-height:auto to 0, so
+   without an explicit floor this box can be squeezed below the height of the main button grid. */
 #home .body{flex:1;min-height:200px;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:12px}
 #toastGap{flex:1;min-height:34px}
 .sect{font-size:7px;color:#888;letter-spacing:2px;margin-bottom:-6px}
@@ -520,34 +516,7 @@ body.reduce-motion .screen.screen-in{animation:none}
 .charm.locked{opacity:.35}
 .charm.eq{border-color:var(--bad,#f22)}
 #footer{padding:6px 10px;border-top:3px solid #fff;display:flex;justify-content:space-between;align-items:center;font-size:7px;color:#666}
-/* CAPPED, NOT OPEN-ENDED. This used to grow with every dev button added, and #home is a fixed-
-   height flex column - past a point the devbar pushed the footer, and the DEVTOGGLE SPAN INSIDE
-   IT, clean off the bottom of the screen. That is the one button that closes the devbar, so the
-   player was stuck looking at a dev menu with no way back. It scrolls internally now instead. */
-/* CAPPED AGAINST ITS OWN SCREEN, NOT THE VIEWPORT. A vh cap sounds right and is not: #devbar is a
-   flex child of #home, and #home is only ~520px of an 896px phone (the DOGCAM has the rest), so
-   38vh came to 65% of the box the bar actually lives in - it squeezed .body below the height of
-   the main button grid and PLAY FETCH ended up underneath it. 45% of the parent leaves the grid
-   its room at every screen size, and the bar scrolls for the overflow. */
-#devbar{position:relative;z-index:46;display:flex;gap:4px;padding:6px 8px;border-top:3px solid #333;
-        flex-wrap:wrap;background:#111;max-height:38%;overflow-y:auto;-webkit-overflow-scrolling:touch}
-#devbar button{flex:1;font-size:6px;padding:5px 3px;border-color:#555;color:#aaa}
-/* A SECTION LABEL TAKES THE WHOLE ROW. flex-basis:100% inside a wrapping flex row is the only way
-   to force a break, so the buttons after it start a fresh line instead of trailing off the label. */
-.devsect{flex:0 0 100%;font-size:6px;letter-spacing:2px;color:var(--goldtx,#e8c14a);padding:6px 2px 1px;
-         border-top:2px solid #2a2a2a;margin-top:2px}
-.devsect:first-child{border-top:none;margin-top:0}
-/* The status chip: what the window/curse/clock actually are RIGHT NOW, so a dev tap can be checked
-   against something rather than assumed. Red when the room is open or he is cursed. */
-.devstat{flex:0 0 100%;font-size:6px;letter-spacing:1px;color:#8a8a8a;padding:5px 6px;
-         border:2px solid #333;background:#0a0a0a;line-height:1.7}
-.devstat.bad{color:#f66;border-color:var(--bad,#f22)}
-#devbar button.dvamp{border-color:var(--bad,#f22);color:#f66}
-#devbar button.dvamp:active{background:#f22;color:#000}
-#devbar button.dgold{border-color:var(--goldtx,#e8c14a);color:var(--goldtx,#e8c14a)}
-#devbar button.dgold:active{background:#e8c14a;color:#000}
-/* THE SECRET BUTTON ITSELF ESCAPES THE FLOW ENTIRELY, so capping the devbar above is a belt this
-   is the braces for. Pinned to the corner of the home screen, above every overlay that screen can
+/* THE SECRET BUTTON ESCAPES THE FLOW ENTIRELY. Pinned to the corner of the home screen, above every overlay that screen can
    raise over itself (bedtime, status, portrait, a choice dialog) - it is reachable to open OR
    close the dev menu no matter what else is on screen, which is the actual guarantee asked for:
    not "usually visible" but always. */
@@ -613,7 +582,6 @@ body.reduce-motion .screen.screen-in{animation:none}
 #pkQuests .qrow .qn{color:#e8c14a}
 #pkQuests .qrow.done{color:#4a5a4a;text-decoration:line-through;text-decoration-thickness:1px}
 #pkQuests .qrow.done .qx{color:#39463a}
-#pkDevbar,#runDevbar,#pbDevbar{position:absolute;top:6px;left:6px;right:6px;z-index:8;display:flex;gap:4px;flex-wrap:wrap;background:rgba(0,0,0,.8);padding:5px;border:2px solid #555}
 /* global, so it floats above whatever's underneath on every screen — kept small and tucked high
    in the corner on purpose, so it never competes with a screen's own bottom controls (this used
    to sit low enough to overlap Delivery Driver's THROW/HOLD row) */
@@ -623,8 +591,6 @@ body.reduce-motion .screen.screen-in{animation:none}
 #app.in-park #globalMusicBtn{right:auto;left:var(--pkMusicL,132px);bottom:9px}
 #globalMusicBtn.muted{color:#666;border-color:#666}
 #globalMusicBtn.muted::after{content:"";position:absolute;width:24px;height:2px;background:#f22;transform:rotate(-45deg)}
-#pkDevbar button,#runDevbar button,#pbDevbar button{flex:1;font-size:6px;padding:5px 3px;border-color:#555;color:#aaa}
-#pkDevGod.active{border-color:#f22;color:#f22}
 
 /* WORK / RUN */
 /* min-height:0 overrides the flex default of min-height:auto, which for a replaced element like
@@ -1593,6 +1559,45 @@ html[data-theme="scrapbook"] .overpanel h2{font-size:20px}
 html[data-theme="riso"] .overpanel h2{font-size:22px}
 @media (max-width:370px){ html[data-theme="maison"] .overpanel h2{font-size:21px} html[data-theme="scrapbook"] .overpanel h2,html[data-theme="riso"] .overpanel h2{font-size:18px} }
 
+/* ==================== DEV SHEET ==================== */
+/* One sheet over every screen (see devSheetOpen). It sits above the park shop, the boss and the
+   farm so it can always be closed, and the toast moves up above it so a dev tap's answer shows. */
+#devPill{position:absolute;z-index:97;min-width:44px;height:34px;padding:0 8px;font-size:8px;letter-spacing:1px;
+  background:var(--bg,#000);color:var(--goldtx,#e8c14a);border:3px solid var(--goldtx,#e8c14a);
+  box-shadow:3px 3px 0 rgba(0,0,0,.55);touch-action:none;user-select:none;-webkit-user-select:none;opacity:.9}
+#devPill:active{background:var(--goldtx,#e8c14a);color:#000}
+#devSheet{position:absolute;left:0;right:0;bottom:0;z-index:97;display:none;flex-direction:column;
+  max-height:60%;background:var(--bg,#000);color:var(--ink,#fff);border-top:3px solid var(--goldtx,#e8c14a);
+  box-shadow:0 -6px 0 rgba(0,0,0,.35)}
+#devSheet.on{display:flex}
+#devSheet .dv-head{display:flex;align-items:center;gap:8px;padding:8px 10px 6px}
+#devSheet .dv-title{flex:1;font-size:10px;letter-spacing:3px;color:var(--goldtx,#e8c14a)}
+#devSheet .dv-head button{min-height:34px;padding:6px 10px;font-size:8px}
+#devLock{border-color:var(--bad,#f22);color:var(--bad,#f66)}
+#devSheet .devstat{margin:0 10px 6px;font-size:6px;letter-spacing:1px;line-height:1.8;padding:5px 7px;
+  color:var(--mute,#9a9a9a);border:2px solid var(--line-soft,#333);background:var(--card,#0a0a0a)}
+#devSheet .devstat.bad{color:var(--bad,#f66);border-color:var(--bad,#f22)}
+#devTabs{display:flex;gap:6px;overflow-x:auto;padding:0 10px 8px;scrollbar-width:none;flex:none}
+#devTabs::-webkit-scrollbar{display:none}
+#devTabs button{flex:none;min-height:32px;padding:6px 9px;font-size:7px;letter-spacing:1px;border-width:2px;opacity:.75}
+#devTabs button.on{opacity:1;background:var(--goldtx,#e8c14a);color:#000;border-color:var(--goldtx,#e8c14a)}
+#devTabs button.dv-ctx::before{content:"";display:inline-block;width:6px;height:6px;margin-right:6px;vertical-align:1px;background:currentColor}
+#devBody{overflow-y:auto;padding:0 10px 12px;padding-right:26px!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#devBody .dv-pane{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#devBody .dv-pane.on{display:grid}
+#devBody .dv-sub{grid-column:1/-1;font-size:6px;letter-spacing:2px;color:var(--mute,#8a8a8a);padding:8px 0 0;
+  border-top:2px solid var(--line-soft,#222)}
+#devBody .dv-sub:first-child{border-top:none;padding-top:2px}
+#devBody .dv-pane>button{min-height:38px;padding:6px 4px;font-size:7px;line-height:1.5;border-width:2px;overflow-wrap:anywhere}
+#devBody button.dv-gold{border-color:var(--goldtx,#e8c14a);color:var(--goldtx,#e8c14a)}
+#devBody button.dv-red{border-color:var(--bad,#f22);color:var(--bad,#f66)}
+#devBody button.on{background:var(--goldtx,#e8c14a);color:#000;border-color:var(--goldtx,#e8c14a)}
+#devBody button.dv-red.on{background:var(--bad,#f22);color:#fff;border-color:var(--bad,#f22)}
+#devBody .dv-step{grid-column:1/-1;display:grid;grid-template-columns:38px 1fr 38px 1fr;gap:6px;align-items:center}
+#devBody .dv-step button{min-height:38px;padding:4px;font-size:8px;border-width:2px}
+#devBody .dv-step span{text-align:center;font-size:8px;letter-spacing:1px}
+#app.dev-open #toast{z-index:98;bottom:calc(var(--devH,50%) + 10px)}
+#app.dev-open #globalMusicBtn{display:none}
 /* ==================== UI TESTER, ROUND 3 ==================== */
 /* short phones: lift the music button off PLAY FETCH's corner, down beside the streak strip */
 @media (max-height:700px){#app:not(.in-park) #globalMusicBtn{bottom:40px}}
@@ -1704,63 +1709,9 @@ html[data-theme="pocket"] #shopWallet{border-color:var(--ink)!important}
           <div id="dogSel" class="hidden"></div>
           <div id="toastGap"></div>
         </div>
-        <div id="devbar" class="hidden">
-          <div class="devstat" id="devStatus">&#8212;</div>
-
-          <div class="devsect">WINDOW / VAMPIRISM</div>
-          <button class="tiny dvamp" id="devWinCrack">CRACK PANE</button>
-          <button class="tiny dvamp" id="devWinSmash">SMASH WINDOW</button>
-          <button class="tiny" id="devWinFix">FIX WINDOW</button>
-          <button class="tiny dvamp" id="devBatNow">NIGHT BAT</button>
-          <button class="tiny dvamp" id="devVamp">TOGGLE VAMP</button>
-          <button class="tiny dgold" id="devCure">CURE + SHOP</button>
-          <button class="tiny dgold" id="devBones500">+500 BONES</button>
-          <button class="tiny" id="devNoon">NOON SUN</button>
-          <button class="tiny" id="devDusk">DUSK</button>
-          <button class="tiny" id="devThreeAm">3 AM</button>
-          <button class="tiny" id="devBlinds">TOGGLE BLINDS</button>
-          <button class="tiny" id="devRug">BED TIER+</button>
-
-          <div class="devsect">CARE / CLOCK</div>
-          <button class="tiny" id="devReset">RESET DAY</button>
-          <button class="tiny" id="devLvl">+5 LVLS</button>
-          <button class="tiny" id="devCash">+£50</button>
-          <button class="tiny" id="devRich">+£500</button>
-          <button class="tiny" id="devMax">MAX STATS</button>
-          <button class="tiny" id="devBad">NEGLECT</button>
-          <button class="tiny" id="devDay">+1 DAY</button>
-          <button class="tiny" id="devEvo">NEXT EVO</button>
-          <button class="tiny" id="devStock">STOCK+10</button>
-          <button class="tiny" id="devSick">SICK</button>
-          <button class="tiny" id="devPoo">POO</button>
-          <button class="tiny" id="devRobot">TOGGLE ROBOT</button>
-          <button class="tiny" id="devPts">+5 SKILL PTS</button>
-          <button class="tiny" id="devSkip3">SKIP 3H</button>
-          <button class="tiny" id="devSkip12">SKIP 12H</button>
-          <button class="tiny" id="devSave">SAVE NOW</button>
-
-          <div class="devsect">SCENES</div>
-          <button class="tiny" id="devWork">GO TO WORK</button>
-          <button class="tiny" id="devBedtime">BEDTIME NOW</button>
-          <button class="tiny" id="devKill">DEATH PANEL</button>
-          <button class="tiny" id="devStage5">CEREMONY 5</button>
-          <button class="tiny" id="devStage10">CEREMONY 10</button>
-          <button class="tiny" id="devStage25">CEREMONY 25</button>
-          <button class="tiny" id="devStage99">CEREMONY 99</button>
-          <button class="tiny" id="devBoss">WOLFIE</button>
-          <button class="tiny" id="devHollow">HOLE OPEN</button>
-          <button class="tiny" id="devAgilityNow">AUTO AGILITY</button>
-          <button class="tiny" id="devBeachNow">FREE BEACH DAY</button>
-          <button class="tiny" id="devCompNow">FREE COMP ENTRY</button>
-          <button class="tiny" id="devLitterNow">INSTANT LITTER</button>
-          <button class="tiny" id="devGoodbye">GOODBYE</button>
-          <button class="tiny dgold" id="devMystNow">MYST NOW</button>
-          <button class="tiny" id="devPaperboy">PAPERBOY</button>
-          <button class="tiny" id="devTestMail">TEST MAIL</button>
-        </div>
         <div id="footer">
           <span id="bests">BEST &#8212;</span>
-          <span id="devToggle">v0.426a</span>
+          <span id="devToggle">v0.427a</span>
         </div>
       </div>
 
@@ -1779,11 +1730,6 @@ html[data-theme="pocket"] #shopWallet{border-color:var(--ink)!important}
         <div id="hud"><div style="display:flex;gap:6px"><button class="tiny" id="pbSettingsBtn">&#9881;</button><button class="tiny red" id="pbEndRunBtn">&#9873; END</button></div><span>DELIVERY DRIVER</span><span class="money" id="money3">£0</span></div>
         <canvas id="paperboycv"></canvas>
         <span id="pbDevToggle" style="position:absolute;bottom:2px;right:6px;color:#333;font-size:9px;cursor:pointer;padding:8px;z-index:95">&#9881;</span>
-        <div id="pbDevbar" class="hidden">
-          <button class="tiny" id="pbDevBay">SKIP TO BAY</button>
-          <button class="tiny" id="pbDevCrash">CRASH WALL</button>
-          <button class="tiny" id="pbDevTut">REPLAY TUTORIAL</button>
-        </div>
         <div class="ctrlrow">
           <button id="bThrowL">&#9664; THROW</button>
           <button id="bHold" style="flex:.8">HOLD</button>
@@ -1795,12 +1741,6 @@ html[data-theme="pocket"] #shopWallet{border-color:var(--ink)!important}
       <div id="run" class="screen hidden">
         <canvas id="runcv"></canvas>
         <span id="runDevToggle" style="position:absolute;top:2px;right:6px;color:#333;font-size:9px;cursor:pointer;padding:8px;z-index:95">&#9881;</span>
-        <div id="runDevbar" class="hidden">
-          <button class="tiny" id="runDevWin">WIN RUN</button>
-          <button class="tiny" id="runDevFail">FAIL RUN</button>
-          <button class="tiny" id="runDevLife">+1 LIFE</button>
-          <button class="tiny" id="runDevSpeed">MAX SPEED</button>
-        </div>
         <div class="ctrlrow">
           <button id="bJump">&#9650; JUMP</button>
           <button id="bSlide">&#9660; SLIDE</button>
@@ -2088,26 +2028,6 @@ html[data-theme="pocket"] #shopWallet{border-color:var(--ink)!important}
           <button class="tiny" id="pkSettingsBtn">&#9881;</button>
         </div>
         <span id="pkDevToggle" style="position:absolute;top:0;right:2px;color:#333;font-size:9px;cursor:pointer;padding:8px;z-index:95">&#9881;</span>
-        <div id="pkDevbar" class="hidden">
-          <button class="tiny" id="pkDevSkip">SKIP WAVE</button>
-          <button class="tiny" id="pkDevHeal">FULL HEAL</button>
-          <button class="tiny" id="pkDevGod">GOD MODE</button>
-          <button class="tiny" id="pkDevBones">+50 BONES</button>
-          <button class="tiny" id="pkDevHealerNow">SPAWN HEALER</button>
-          <button class="tiny" id="pkDevInvuln">FORCE INVULN</button>
-          <button class="tiny" id="pkDevSpin">TRIGGER SPIN</button>
-          <button class="tiny" id="pkDevRage">FILL RAGE</button>
-          <button class="tiny" id="pkDevWings">GRANT WINGS</button>
-          <button class="tiny" id="pkDevW9">SKIP TO BOSS (W9)</button>
-          <button class="tiny" id="pkDevJump">JUMP TO WAVE…</button>
-          <button class="tiny" id="pkDevSword">MAX SWORD</button>
-          <button class="tiny" id="pkDevFriends">MAX FRIENDS</button>
-          <button class="tiny" id="pkDevGolden">GOLDEN NOW</button>
-          <button class="tiny" id="pkDevAlpha">ALPHA SQUAD NOW</button>
-          <button class="tiny" id="pkDevVamp">TOGGLE VAMP</button>
-          <button class="tiny" id="pkDevDay">FORCE DAYLIGHT</button>
-          <button class="tiny" id="pkDevPlus">FORCE UNLEASHED</button>
-        </div>
       </div>
 
 
@@ -2259,6 +2179,177 @@ html[data-theme="pocket"] #shopWallet{border-color:var(--ink)!important}
     <button class="tiny" id="hBack">&#10005; EXIT</button>
     <div id="hRecap" class="hidden" role="dialog" aria-label="Round recap"></div>
     <div class="gdeck" id="hPad"><div class="gd-acts"><button class="gd-act gd-main" id="hBark">BARK</button><button class="gd-act" id="hDash">DASH</button></div><div class="gd-move"><div class="gd-hint"><i></i>TOUCH TO MOVE</div></div><div class="gd-stick" aria-label="Move"><i class="gp-run"></i><i class="gp-dir"></i><b class="gp-nub"></b></div></div>
+  </div>
+  <!-- THE DEV SHEET. One panel for every screen, living on #app rather than inside any one screen,
+       so it can never be stranded behind a screen change. Hidden behind the 1234 PIN; once unlocked
+       it folds down to the DEV tab (drag it anywhere) and opens on the tools for the screen you are
+       on. See the DEV SHEET block in the script. -->
+  <button id="devPill" class="hidden" aria-label="Open dev tools">DEV</button>
+  <div id="devSheet" aria-hidden="true">
+    <div class="dv-head">
+      <span class="dv-title">DEV</span>
+      <button id="devHide" aria-label="Fold the dev tools away">&#9660; HIDE</button>
+      <button id="devLock" aria-label="Leave dev mode">LOCK</button>
+    </div>
+    <div class="devstat" id="devStatus">&#8212;</div>
+    <div class="dv-tabs" id="devTabs">
+      <button data-tab="park"   class="dv-ctx">PARK</button>
+      <button data-tab="run"    class="dv-ctx">AGILITY</button>
+      <button data-tab="driver" class="dv-ctx">DRIVER</button>
+      <button data-tab="herd"   class="dv-ctx">HERDING</button>
+      <button data-tab="dog">DOG</button>
+      <button data-tab="clock">CLOCK</button>
+      <button data-tab="room">ROOM</button>
+      <button data-tab="go">GO OUT</button>
+      <button data-tab="events">EVENTS</button>
+      <button data-tab="system">SYSTEM</button>
+    </div>
+    <div class="dv-body" id="devBody">
+
+      <section class="dv-pane" data-pane="park">
+        <div class="dv-sub">THE RUN</div>
+        <button id="pkDevGod">GOD MODE</button>
+        <button id="pkDevHeal">FULL HEAL</button>
+        <button id="pkDevBones" class="dv-gold">+50 BONES</button>
+        <button id="pkDevSkip">SKIP WAVE</button>
+        <button id="pkDevW9">SKIP TO BOSS (W9)</button>
+        <div class="dv-step"><button id="pkDevWaveDn" aria-label="Lower wave">&#9664;</button><span id="pkDevWaveN">WAVE 6</span><button id="pkDevWaveUp" aria-label="Higher wave">&#9654;</button><button id="pkDevJump">JUMP</button></div>
+        <div class="dv-sub">THE SHEET AND CLOCK</div>
+        <button id="pkDevTime">+60s CLOCK</button>
+        <button id="pkDevTimeUp" class="dv-red">CLOCK TO 0:03</button>
+        <button id="pkDevSheetDone" class="dv-gold">TICK EVERY OBJECTIVE</button>
+        <button id="pkDevShop">OPEN SHOP NOW</button>
+        <button id="pkDevTrip">MUSHROOM TRIP</button>
+        <button id="pkDevSheetNext">UNLOCK NEXT SHEET</button>
+        <div class="dv-sub">SPAWN</div>
+        <button id="pkDevGolden">GOLDEN BIRD</button>
+        <button id="pkDevHealerNow">HEALER</button>
+        <button id="pkDevAlpha" class="dv-red">ALPHA SQUAD</button>
+        <div class="dv-sub">POWERS</div>
+        <button id="pkDevFriends">MAX FRIENDS</button>
+        <button id="pkDevInvuln">FRIENDS INVULN</button>
+        <button id="pkDevRage">FILL RAGE</button>
+        <button id="pkDevSword">MAX SWORD</button>
+        <button id="pkDevSpin">WHIRLWIND</button>
+        <button id="pkDevWings">GRANT WINGS</button>
+        <div class="dv-sub">MODE</div>
+        <button id="pkDevDay">DAYLIGHT</button>
+        <button id="pkDevPlus">UNLEASHED</button>
+        <button id="pkDevVamp" class="dv-red">VAMPIRISM</button>
+        <button id="devBoss" class="dv-red">WOLFIE NOW</button>
+      </section>
+
+      <section class="dv-pane" data-pane="run">
+        <div class="dv-sub">THIS RUN</div>
+        <button id="runDevWin" class="dv-gold">WIN RUN</button>
+        <button id="runDevFail" class="dv-red">FAIL RUN</button>
+        <button id="runDevLife">+1 LIFE</button>
+        <button id="runDevSpeed">MAX SPEED</button>
+      </section>
+
+      <section class="dv-pane" data-pane="driver">
+        <div class="dv-sub">THIS ROUTE</div>
+        <button id="pbDevBay">SKIP TO BAY</button>
+        <button id="pbDevCrash" class="dv-red">CRASH WALL</button>
+        <button id="pbDevTut">REPLAY TUTORIAL</button>
+      </section>
+
+      <section class="dv-pane" data-pane="herd">
+        <div class="dv-sub">THIS SHIFT</div>
+        <button id="herdDevFinish" class="dv-gold">END SHIFT, PAID</button>
+        <button id="herdDevLeave" class="dv-red">WALK OFF</button>
+        <button id="herdDevClose">CLOSE HERDING</button>
+      </section>
+
+      <section class="dv-pane" data-pane="dog">
+        <div class="dv-sub">WALLET</div>
+        <button id="devCash" class="dv-gold">+&pound;50</button>
+        <button id="devRich" class="dv-gold">+&pound;500</button>
+        <button id="devBones500" class="dv-gold">+500 BONES</button>
+        <div class="dv-sub">NEEDS</div>
+        <button id="devMax">MAX STATS</button>
+        <button id="devBad" class="dv-red">NEGLECT</button>
+        <button id="devSick" class="dv-red">SICK</button>
+        <button id="devPoo">DROP POO</button>
+        <button id="devStock">STOCK +10</button>
+        <button id="devZoomies">ZOOMIES</button>
+        <div class="dv-sub">GROWING UP</div>
+        <button id="devLvl">+5 LEVELS</button>
+        <button id="devEvo">NEXT EVO</button>
+        <button id="devPts">+5 SKILL PTS</button>
+        <button id="devLitterNow">INSTANT LITTER</button>
+        <div class="dv-sub">OWNED</div>
+        <button id="devRobot">NOURISH-BOT</button>
+        <button id="devTranslator">WOOF TRANSLATOR</button>
+        <button id="devRug">BED TIER +</button>
+      </section>
+
+      <section class="dv-pane" data-pane="clock">
+        <div class="dv-sub">SET THE HOUR</div>
+        <button id="devNoon">NOON SUN</button>
+        <button id="devDusk">DUSK</button>
+        <button id="devThreeAm">3 AM</button>
+        <div class="dv-sub">LET TIME PASS</div>
+        <button id="devSkip3">SKIP 3H</button>
+        <button id="devSkip12">SKIP 12H</button>
+        <button id="devDay">TO MIDNIGHT</button>
+        <button id="devReset">RESET DAY</button>
+        <button id="devBedtime">BEDTIME NOW</button>
+      </section>
+
+      <section class="dv-pane" data-pane="room">
+        <div class="dv-sub">LAMP</div>
+        <button id="devLampToggle">LAMP ON/OFF</button>
+        <button id="devLampSmash" class="dv-red">SMASH LAMP</button>
+        <button id="devLampFix">NEW BULB</button>
+        <div class="dv-sub">WINDOW AND BLINDS</div>
+        <button id="devWinCrack" class="dv-red">CRACK PANE</button>
+        <button id="devWinSmash" class="dv-red">SMASH WINDOW</button>
+        <button id="devWinFix">FIX WINDOW</button>
+        <button id="devBlinds">BLINDS</button>
+        <div class="dv-sub">THE CURSE</div>
+        <button id="devBatNow" class="dv-red">NIGHT BAT</button>
+        <button id="devVamp" class="dv-red">VAMPIRISM</button>
+        <button id="devCure" class="dv-gold">CURE + SHOP</button>
+      </section>
+
+      <section class="dv-pane" data-pane="go">
+        <div class="dv-sub">DOGPARK</div>
+        <button id="devParkGo">START DOGPARK</button>
+        <button id="devParkPlus" class="dv-red">START UNLEASHED</button>
+        <button id="devHollow">HOLE OPEN</button>
+        <div class="dv-sub">JOBS</div>
+        <button id="devHerd">SHEEP HERDING</button>
+        <button id="devPaperboy">DELIVERY DRIVER</button>
+        <button id="devWork">GO TO WORK</button>
+        <div class="dv-sub">OUTINGS</div>
+        <button id="devAgilityNow">AUTO AGILITY</button>
+        <button id="devBeachNow">BEACH DAY</button>
+        <button id="devCompNow">COMP ENTRY</button>
+      </section>
+
+      <section class="dv-pane" data-pane="events">
+        <div class="dv-sub">VISITORS AND MAIL</div>
+        <button id="devMystNow" class="dv-gold">MYST NOW</button>
+        <button id="devTestMail">TEST ALERT</button>
+        <div class="dv-sub">CEREMONIES</div>
+        <button id="devStage5">LEVEL 5</button>
+        <button id="devStage10">LEVEL 10</button>
+        <button id="devStage25">LEVEL 25</button>
+        <button id="devStage99">LIFE PATH</button>
+        <div class="dv-sub">THE END</div>
+        <button id="devGoodbye" class="dv-red">GOODBYE</button>
+        <button id="devKill" class="dv-red">DEATH PANEL</button>
+      </section>
+
+      <section class="dv-pane" data-pane="system">
+        <div class="dv-sub">SAVE</div>
+        <button id="devSave" class="dv-gold">SAVE NOW</button>
+        <button id="devCopySave">COPY SAVE</button>
+        <div class="dv-sub">LOOK</div>
+        <button id="devTheme">NEXT THEME</button>
+      </section>
+    </div>
   </div>
   <div id="herdToast"></div>
   <div id="toast"></div>
@@ -11868,6 +11959,7 @@ function showScreen(id){
   if(prevId!==id){
     // whatever the player had open belonged to the screen they just left
     uiCloseOverlays();
+    if(typeof DEV!=="undefined" && DEV.open) devSheetClose();   // the dev sheet folds to its tab too
     const next=$("#"+id);
     next.classList.remove("screen-in");
     void next.offsetWidth;   // restart the animation even if the same screen is re-entered quickly
@@ -13305,29 +13397,101 @@ function pinRender(){ $("#pinDots").textContent=[0,1,2,3].map(i=>i<PIN.length?"\
 // shared by #devToggle (Home footer) and #pkDevToggle (a small always-there corner tap inside
 // Dogpark) \u2014 #pinPanel itself is a global overlay, but its only trigger used to live in Home's
 // footer, which is invisible while any other screen (like the park) is active
-/* ALL FOUR BARS ARE ONE SWITCH. #devbar (home), #pkDevbar (park), #runDevbar (agility) and
-   #pbDevbar (delivery driver) are four boxes because they live on four screens, not four modes -
-   unlocking is a single act and hiding must be too, or a bar left behind on a screen you are not
-   looking at is a bar you cannot find later. One list, walked by both paths. */
-const DEV_BARS=["#devbar","#pkDevbar","#runDevbar","#pbDevbar"];
-function devBarsShow(on){
-  for(const id of DEV_BARS){ const el=$(id); if(el) el.classList.toggle("hidden", !on); }
-  if(on) devRefresh();
+/* ONE SHEET, ONE SWITCH. There used to be four dev bars, one nested inside each screen, and a bar
+   opened on DOGCAM was still "open" when DOGPARK came up - over the pad, with its only close button
+   a dark cog hidden under it. Now there is one sheet on #app: it folds to the DEV tab on every
+   screen change, HIDE and LOCK are always in its header, and the cogs still work as the way in. */
+const DEV={on:false, open:false, tab:"dog", wave:6};
+function devCtx(){
+  if(HERD.shown) return "herd";
+  return MODE==="park"?"park" : MODE==="run"?"run" : MODE==="paperboy"?"driver" : null;
+}
+function devSheetOpen(){
+  if(!DEV.on) return;
+  const ctx=devCtx();
+  for(const b of document.querySelectorAll("#devTabs .dv-ctx")) b.classList.toggle("hidden", b.dataset.tab!==ctx);
+  devTab(ctx || (["park","run","driver","herd"].includes(DEV.tab) ? "dog" : DEV.tab));
+  DEV.open=true;
+  $("#devSheet").classList.add("on"); $("#devSheet").setAttribute("aria-hidden","false");
+  $("#devPill").classList.add("hidden");
+  $("#app").classList.add("dev-open");
+  devRefresh();
+  const sh=$("#devSheet");
+  $("#app").style.setProperty("--devH", sh.offsetHeight+"px");
+  if(window.anime && !SETTINGS.reduceMotion){
+    anime.animate(sh,{translateY:["100%","0%"],duration:240,ease:"outQuad",onComplete:()=>{ sh.style.transform=""; }});
+  }
+}
+function devSheetClose(){
+  DEV.open=false;
+  $("#devSheet").classList.remove("on"); $("#devSheet").setAttribute("aria-hidden","true");
+  $("#app").classList.remove("dev-open");
+  $("#devPill").classList.toggle("hidden", !DEV.on);
+}
+function devTab(t){
+  const pane=document.querySelector('#devBody .dv-pane[data-pane="'+t+'"]'); if(!pane) return;
+  if(!["park","run","driver","herd"].includes(t)) DEV.tab=t;
+  for(const b of document.querySelectorAll("#devTabs button")) b.classList.toggle("on", b.dataset.tab===t);
+  for(const p of document.querySelectorAll("#devBody .dv-pane")) p.classList.toggle("on", p===pane);
+  $("#devBody").scrollTop=0;
+  const tb=document.querySelector('#devTabs button[data-tab="'+t+'"]');
+  if(tb && tb.scrollIntoView) tb.scrollIntoView({block:"nearest",inline:"nearest"});
+}
+function devBarsShow(on){            // (old name, kept for anything still calling it)
+  DEV.on=!!on;
+  if(on) devSheetOpen(); else { devSheetClose(); $("#devPill").classList.add("hidden"); }
 }
 function toggleDevMode(){
-  if(!$("#devbar").classList.contains("hidden")){
-    devBarsShow(false);
-    return;   // tap again hides
-  }
+  if(DEV.on){ DEV.open ? devSheetClose() : devSheetOpen(); beep(DEV.open?620:420,.04); return; }
   PIN=""; pinRender(); $("#pinPanel").classList.add("show"); beep(400,.04);
 }
+$("#devHide").onclick=()=>{ devSheetClose(); beep(420,.04); };
+$("#devLock").onclick=()=>{ devBarsShow(false); toast("DEV MODE LOCKED."); beep(300,.06); };
+$("#devTabs").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-tab]"); if(!b) return;
+  devTab(b.dataset.tab); beep(560,.03); devRefresh();
+});
+/* THE DEV TAB. Drag it anywhere (it remembers where); a tap without a drag opens the sheet. It
+   starts on the right edge, a third of the way down, where no screen keeps a control. */
+(function(){
+  const pill=$("#devPill"), KEY="bones_devpill";
+  let pos=null; try{ pos=JSON.parse(localStorage.getItem(KEY)||"null"); }catch(e){}
+  const place=()=>{
+    const app=$("#app").getBoundingClientRect(), w=pill.offsetWidth||44, h=pill.offsetHeight||34;
+    const fx=pos?pos.x:1, fy=pos?pos.y:0.34;
+    pill.style.left=Math.round(clamp(fx,0,1)*(app.width-w-6)+3)+"px";
+    pill.style.top =Math.round(clamp(fy,0,1)*(app.height-h-6)+3)+"px";
+  };
+  let drag=null;
+  pill.addEventListener("pointerdown",e=>{
+    drag={x:e.clientX,y:e.clientY,l:pill.offsetLeft,t:pill.offsetTop,moved:false};
+    pill.setPointerCapture(e.pointerId);
+  });
+  pill.addEventListener("pointermove",e=>{
+    if(!drag) return;
+    const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+    if(!drag.moved && Math.hypot(dx,dy)<6) return;
+    drag.moved=true;
+    const app=$("#app").getBoundingClientRect(), w=pill.offsetWidth, h=pill.offsetHeight;
+    const l=clamp(drag.l+dx,3,app.width-w-3), t=clamp(drag.t+dy,3,app.height-h-3);
+    pill.style.left=l+"px"; pill.style.top=t+"px";
+    pos={x:(l-3)/Math.max(1,app.width-w-6), y:(t-3)/Math.max(1,app.height-h-6)};
+  });
+  pill.addEventListener("pointerup",()=>{
+    if(!drag) return;
+    const moved=drag.moved; drag=null;
+    if(moved){ try{ localStorage.setItem(KEY,JSON.stringify(pos)); }catch(e){} return; }
+    devSheetOpen(); beep(620,.04);
+  });
+  pill.addEventListener("pointercancel",()=>{ drag=null; });
+  window.addEventListener("resize",place);
+  new MutationObserver(()=>{ if(!pill.classList.contains("hidden")) place(); }).observe(pill,{attributes:true,attributeFilter:["class"]});
+})();
 $("#devToggle").onclick=toggleDevMode;
 $("#pkDevToggle").onclick=toggleDevMode;
 // the delivery driver is its own top-level screen too, so it gets the same corner tap
 $("#pbDevToggle").onclick=toggleDevMode;
-// the run screen is its own top-level screen (#devbar lives inside #home, which hides the moment
-// showScreen("run") runs), so it gets the same always-there corner tap #pkDevToggle already proved
-// out for the park — unlocking still goes through the same PIN, all three bars in lockstep
+// the run screen gets the same corner cog; it opens the PIN, or the sheet once unlocked
 $("#runDevToggle").onclick=toggleDevMode;
 (function(){
   const pad=$("#pinPad");
@@ -13366,15 +13530,37 @@ $("#devPoo").onclick=()=>{ if(POOS.length<3){ POOS.push({x:clamp(SPOT.bed.x+(Mat
    back, and one helper that every new button goes through. */
 function devRefresh(){
   const el=$("#devStatus"); if(!el) return;
-  const win = S.winBroken ? "SMASHED"
-    : ((S.winCracks||0)+"/3"+((S.winCracks||0)>0 ? (winHealFrac()>0 ? " MEND "+Math.round(winHealFrac()*100)+"%"
-                                                                   : " "+Math.max(0,Math.ceil(WIN_HEAL_DELAY-(S.winHealT||0)))+"s") : ""));
   const hh  = String(Math.floor(CLK.h)).padStart(2,"0");
-  el.textContent = "WIN "+win+" · VAMP "+(S.vampire?"ON":"OFF")
-                 + " · DAY "+CLK.day+" "+hh+":00"
-                 + " · BLINDS "+(!S.blindsOwned?"—":(S.blindsShut?"DOWN":"UP")+(S.blindsTier>=2?"*":""))
-                 + (BAT.on ? " · BAT IN" : "");
-  el.classList.toggle("bad", !!S.winBroken || !!S.vampire);
+  const ctx = devCtx();
+  let txt;
+  if(ctx==="park" && PK.active){
+    const R=PK.round, t=R ? Math.max(0,Math.ceil(R.t)) : null;
+    txt = (PK.plusMode?"UNLEASHED":"DOGPARK")+" · WAVE "+PK.wave+" · HP "+Math.ceil(PK.hp)+"/"+Math.ceil(PK.maxhp)
+        + " · BONES "+(PK.bones|0)+" · SHEET "+pkSheetNo()
+        + (t!=null ? " · "+Math.floor(t/60)+":"+String(t%60).padStart(2,"0") : "")
+        + (PK.godMode ? " · GOD" : "");
+  } else if(ctx==="herd"){
+    const sh=S.herd.shift;
+    txt = sh ? "HERDING · "+HERD_LV[sh.lv].n+" · PENNED "+sh.penned+" · £"+Math.round(sh.cash) : "HERDING · THE MAP";
+  } else {
+    const win = S.winBroken ? "SMASHED"
+      : ((S.winCracks||0)+"/3"+((S.winCracks||0)>0 ? (winHealFrac()>0 ? " MEND "+Math.round(winHealFrac()*100)+"%"
+                                                                     : " "+Math.max(0,Math.ceil(WIN_HEAL_DELAY-(S.winHealT||0)))+"s") : ""));
+    txt = "LV "+S.lvl+" · £"+S.money+" · DAY "+CLK.day+" "+hh+":00"
+        + " · WIN "+win+" · LAMP "+(lampState().broken?"BROKEN":lampLit()?"ON":"OFF")
+        + (S.vampire ? " · VAMP" : "") + (BAT.on ? " · BAT IN" : "");
+  }
+  el.textContent=txt;
+  el.classList.toggle("bad", ctx!=="park" && (!!S.winBroken || !!S.vampire));
+  // toggles show their state, so a tap can be checked against something
+  const ON={pkDevGod:()=>PK.godMode, pkDevVamp:()=>S.vampire, devVamp:()=>S.vampire, devSick:()=>S.sick,
+    devRobot:()=>S.owned&&S.owned.robot, devHollow:()=>S.hollowBeaten, devBlinds:()=>S.blindsOwned&&S.blindsShut,
+    devTranslator:()=>S.translator, devLampToggle:()=>lampLit(), pkDevPlus:()=>PK.active&&PK.plusMode,
+    pkDevDay:()=>PK.active&&!PK.plusMode};
+  for(const id in ON){ const b=document.getElementById(id); if(b) b.classList.toggle("on", !!ON[id]()); }
+  // tools that need a run say so by dimming, rather than by failing silently
+  for(const b of document.querySelectorAll('#devBody [data-pane="park"] button')) b.disabled = !PK.active && !/^pkDevWave/.test(b.id);
+  pkDevWaveShow();
   renderMeters();
 }
 function devPop(msg, red){
@@ -13484,7 +13670,7 @@ $("#devHollow").onclick=()=>{
   renderShop();
 };
 // the same activity code the real GO OUT panel runs, minus its gates — all four stay on the
-// home screen (none of them call showScreen), so the devbar itself never has to leave with them
+// home screen (none of them call showScreen)
 $("#devAgilityNow").onclick=()=>{
   S.energy=clamp(S.energy-15,0,100); S.fun=clamp(S.fun+8,0,100); S.mood=clamp(S.mood+4,0,100);
   addXP(12); beep(820,.06);
@@ -13557,8 +13743,7 @@ $("#devTestMail").onclick=()=>{
 };
 $("#devKill").onclick=()=>{ S.dead=true; triggerDeath(); };
 $("#devBedtime").onclick=()=>{ if(!SLEEP.active) triggerBedtime(); };
-// one-way and instant (skips the drive animation) — #devbar lives inside #home, so it
-// vanishes along with the rest of the screen once at work; CLOCK OUT is the way back.
+// one-way and instant (skips the drive animation); CLOCK OUT is the way back.
 $("#devWork").onclick=()=>{
   if(MODE!=="home") return;
   hidePortrait(); closeStatus(); showScreen("work");
@@ -13567,8 +13752,7 @@ $("#devWork").onclick=()=>{
 };
 $("#devRobot").onclick=()=>{ S.owned.robot=!S.owned.robot; toast(S.owned.robot?"NOURISH-BOT OWNED (DEV)":"NOURISH-BOT REMOVED (DEV)"); renderShop(); };
 $("#devRich").onclick=()=>{ S.money+=500; toast("+£500 (DEV)"); renderMeters(); renderShop(); };
-// Dogpark-only dev tools — the bar itself is nested inside #park, so it's only ever
-// visible while a run is on screen; unlocking it still goes through the same PIN as #devbar.
+// Dogpark tools - the PARK tab, shown first whenever the sheet is opened in a run.
 $("#pkDevSkip").onclick=()=>{
   if(!PK.active) return;
   PK.en.length=0; PK.waveSpawned=PK.waveQuota;
@@ -13599,12 +13783,15 @@ $("#pkDevW9").onclick=()=>{
   PK.waveKills=PK.waveQuota;   // and mark it done in the same tap — next frame runs the real
   toast("WAVE 9 CLEARED, UNLEASHED ON (DEV) — SHOP, THEN THE HOLE OPENS");   // clear pipeline
 };
+// a stepper instead of a prompt(): a browser dialog stops the page dead, and inside the Android
+// wrapper it can come up behind the game
+function pkDevWaveShow(){ $("#pkDevWaveN").textContent="WAVE "+DEV.wave; }
+$("#pkDevWaveDn").onclick=()=>{ DEV.wave=Math.max(1,DEV.wave-1); pkDevWaveShow(); beep(480,.03); };
+$("#pkDevWaveUp").onclick=()=>{ DEV.wave=Math.min(60,DEV.wave+1); pkDevWaveShow(); beep(560,.03); };
 $("#pkDevJump").onclick=()=>{
-  if(!PK.active) return;
-  const n=Math.round(Number(prompt("JUMP TO WHICH WAVE?","6")));
-  if(!n || n<1) return;
-  pkDevSetWave(clamp(n,1,60));
-  toast("JUMPED TO WAVE "+clamp(n,1,60)+" (DEV)");
+  if(!PK.active){ devPop("START DOGPARK FIRST (DEV)",1); return; }
+  pkDevSetWave(DEV.wave);
+  toast("JUMPED TO WAVE "+DEV.wave+" (DEV)");
 };
 $("#pkDevSword").onclick=()=>{
   if(!PK.active) return;
@@ -13653,8 +13840,7 @@ $("#pkDevHeal").onclick=()=>{
 };
 $("#pkDevGod").onclick=()=>{
   PK.godMode=!PK.godMode;
-  $("#pkDevGod").classList.toggle("active",PK.godMode);
-  toast(PK.godMode?"GOD MODE ON (DEV)":"GOD MODE OFF (DEV)");
+    toast(PK.godMode?"GOD MODE ON (DEV)":"GOD MODE OFF (DEV)");
 };
 $("#pkDevHealerNow").onclick=()=>{
   if(!PK.active) return;
@@ -13687,6 +13873,94 @@ $("#pkDevWings").onclick=()=>{                 // skip the 500-bone tithe while 
   PK.wingsCine=null; PK.wings={state:"held"}; PK.wingsDone=true;
   PK.wingStam=pkWingStamMax(); PK.wingCd=0;
   toast("WINGS GRANTED — DOUBLE-TAP TO LEAP (DEV)");
+};
+
+/* ---------- recent features, new to the sheet ---------- */
+// DOGPARK: the 60s clock, the sheet of side objectives, the shop and the mushrooms
+$("#pkDevTime").onclick=()=>{
+  if(!PK.round){ devPop("NO CLOCK ON THIS RUN (DEV)",1); return; }
+  pkRoundAddTime(60); devPop("+60s ON THE CLOCK (DEV)");
+};
+$("#pkDevTimeUp").onclick=()=>{
+  const R=PK.round; if(!R || R.over){ devPop("NO CLOCK RUNNING (DEV)",1); return; }
+  R.t=3; devPop("THREE SECONDS LEFT (DEV)",1);
+};
+$("#pkDevSheetDone").onclick=()=>{
+  const R=PK.round; if(!R || R.over || R.def.none){ devPop("NO SHEET ON THIS RUN (DEV)",1); return; }
+  for(const l of R.def.lines) pkRoundHit(l.id);
+  devPop("EVERY OBJECTIVE TICKED — OUT BY THE RED EXIT (DEV)");
+};
+$("#pkDevShop").onclick=()=>{
+  if(PK.shop){ devPop("THE SHOP IS ALREADY OPEN (DEV)",1); return; }
+  devSheetClose(); pkShopOpen(); devPop("SHOP OPEN (DEV)");
+};
+$("#pkDevTrip").onclick=()=>{ pkTripStart(PK.x,PK.y); devPop("THE TREES ARE COMING (DEV)"); };
+$("#pkDevSheetNext").onclick=()=>{
+  const max=SHEETS.length;
+  if(pkSheetNo()>=max){ devPop("ALREADY ON THE LAST SHEET ("+max+") (DEV)",1); return; }
+  S.pkSheet=pkSheetNo()+1; saveGame(true);
+  devPop("SHEET "+S.pkSheet+" UNLOCKED — NEXT RUN (DEV)");
+};
+// DOGCAM
+$("#devZoomies").onclick=()=>{
+  if(MODE!=="home"){ devPop("ZOOMIES ARE A DOGCAM THING (DEV)",1); return; }
+  if(CAM.state==="zoomies"){ devPop("HE'S ALREADY GOING (DEV)",1); return; }
+  devSheetClose(); triggerBoneZoomies();
+};
+$("#devTranslator").onclick=()=>{
+  S.translator=!S.translator;
+  devPop(S.translator?"WOOF TRANSLATOR OWNED (DEV)":"WOOF TRANSLATOR REMOVED (DEV)");
+};
+$("#devLampToggle").onclick=()=>{
+  const L=lampState(); if(L.broken){ devPop("IT'S IN BITS — NEW BULB FIRST (DEV)",1); return; }
+  L.on=!L.on; lampKnock(0.6,0,true); devPop("LAMP "+(L.on?"ON":"OFF")+" (DEV)");
+};
+$("#devLampSmash").onclick=()=>{
+  if(lampState().broken){ devPop("ALREADY IN BITS (DEV)",1); return; }
+  if(MODE!=="home"){ devPop("THE LAMP IS ON DOGCAM (DEV)",1); return; }
+  devSheetClose(); lampSmash(Math.random()<0.5?-1:1);
+};
+$("#devLampFix").onclick=()=>{
+  const L=lampState(); L.broken=false; L.on=true;
+  LAMP.shards.length=0; LAMP.sparks.length=0; LAMP.fizz=0; LAMP.pop=0; LAMP.k=1;
+  devPop("NEW BULB, LIGHT ON (DEV)");
+};
+// GO OUT: straight into the park, the farm
+$("#devParkGo").onclick=()=>{
+  if(PK.active){ devPop("ALREADY IN THE PARK (DEV)",1); return; }
+  devSheetClose(); uiCloseOverlays(); if(HERD.shown) herdCloseMap();
+  S.energy=Math.max(S.energy,60); CARRY_N=0; startPark(false);
+};
+$("#devParkPlus").onclick=()=>{
+  if(PK.active){ devPop("ALREADY IN THE PARK (DEV)",1); return; }
+  devSheetClose(); uiCloseOverlays(); if(HERD.shown) herdCloseMap();
+  S.energy=Math.max(S.energy,60); CARRY_N=0; startPark(true);
+};
+$("#devHerd").onclick=()=>{
+  if(MODE!=="home"){ devPop("GO HOME FIRST (DEV)",1); return; }
+  if(!S.herd.applied){ S.herd.applied=true; herdLvState(1); }
+  devSheetClose(); uiCloseOverlays(); herdOpenMap();
+};
+// HERDING
+$("#herdDevFinish").onclick=()=>{
+  if(!S.herd.shift){ devPop("NO SHIFT RUNNING (DEV)",1); return; }
+  devSheetClose(); herdEndShift("finish");
+};
+$("#herdDevLeave").onclick=()=>{ devSheetClose(); herdLeave(); };
+$("#herdDevClose").onclick=()=>{
+  if(S.herd.shift){ devPop("WALK OFF THE FIELD FIRST (DEV)",1); return; }
+  devSheetClose(); herdCloseMap();
+};
+// SYSTEM
+$("#devCopySave").onclick=()=>{
+  const txt=JSON.stringify(snapshot());
+  const done=ok=>devPop(ok?"SAVE COPIED — "+Math.round(txt.length/1024)+" KB (DEV)":"COPY BLOCKED BY THE BROWSER (DEV)",!ok);
+  try{ navigator.clipboard.writeText(txt).then(()=>done(true),()=>done(false)); }catch(e){ done(false); }
+};
+$("#devTheme").onclick=()=>{
+  const i=THEMES.findIndex(x=>x.id===(SETTINGS.theme||"classic"));
+  const t=THEMES[(i+1)%THEMES.length];
+  pickTheme(t.id); devPop("THEME: "+t.n+" (DEV)");
 };
 
 /* ---------- save / persistence ---------- */
@@ -13987,7 +14261,7 @@ let last=performance.now(), meterAcc=0;
 const SBARS=[];
 const SBAR_SEL=".pscroll,#treeBody,#resLines,#preLines,#todoList,#mailList,#dlogList,"+
                "#suppliesList,#nourishList,#gooutList,#shopScroll,#mystList,"+
-               "#careGuidePanel .lines,#home .body,#devbar";
+               "#careGuidePanel .lines,#home .body,#devBody";
 function sbarAttach(el){
   if(!el || el.__sbar) return;
   const host=el.parentNode; if(!host || host.nodeType!==1) return;
@@ -14030,12 +14304,9 @@ document.querySelectorAll(SBAR_SEL).forEach(sbarAttach);
    one (and requiring every future one to remember), the bar itself listens. Capture phase, so it
    still fires for handlers that stop propagation, and after a tick, so it reads the state the
    handler has just finished writing rather than the state it started from. */
-for(const id of DEV_BARS){
-  const bar=$(id); if(!bar) continue;
-  bar.addEventListener("click", e=>{
-    if(e.target && e.target.closest("button")) setTimeout(devRefresh,0);
-  }, true);
-}
+$("#devBody").addEventListener("click", e=>{
+  if(e.target && e.target.closest("button")) setTimeout(devRefresh,0);
+}, true);
 
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now;
