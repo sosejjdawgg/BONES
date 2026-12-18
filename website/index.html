@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BONES · A dog is for life.</title>
+<meta name="claude:search" content="Website for BONES, a pixel-art dog game for phone and browser. Black, white and red retro pixel style with tilted phone screenshots of each mode: raising a rottweiler pup on the DOGCAM, wave survival in the DOGPARK, a wolf boss fight and sheep herding. Links to play the game in the browser.">
+<meta name="description" content="Raise a rottweiler pup, then bark a whole park into line. A pixel dog game for your phone and browser. Free to play.">
+<meta property="og:title" content="BONES">
+<meta property="og:description" content="Raise him. Fight for him. A dog is for life.">
+<meta property="og:image" content="assets/og-cover.png">
+<meta name="theme-color" content="#000000">
+<link rel="preload" href="assets/fonts/ps2p-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:P;src:url(assets/fonts/ps2p-latin.woff2) format('woff2');font-display:swap}
+:root{--ink:#fff;--bg:#09090b;--red:#ff3b30;--dim:#8d8d96;--body:#cfcfd6;--line:#2c2c33;--gold:#f5c518}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;background:var(--bg);overflow-x:clip}
+body{font-family:P,monospace;color:var(--ink);background:var(--bg);overflow-x:hidden;-webkit-font-smoothing:none;font-smooth:never}
+img{image-rendering:auto}
+a{color:inherit;text-decoration:none}
+::selection{background:var(--red);color:#fff}
+
+/* the title screen's scatter of bones, on a canvas behind everything */
+#bonefall{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+main,header,footer{position:relative;z-index:1}
+
+/* ---------- top bar: the DOGCAM HUD ---------- */
+.hud{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:12px 22px;background:#000;border-bottom:4px solid #fff;font-size:11px;letter-spacing:1px}
+.hud .rec{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.hud .rec i{width:9px;height:9px;background:var(--red);display:block;animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.hud .clock{color:var(--body);white-space:nowrap}
+.hud nav{margin-left:auto;display:flex;gap:8px}
+.tile{display:inline-block;border:3px solid #fff;background:#000;padding:8px 10px 7px;font-size:10px;letter-spacing:1px;line-height:1;white-space:nowrap;cursor:pointer;transition:none}
+.tile:hover,.tile:focus-visible{background:#fff;color:#000;outline:none}
+.tile.red{border-color:var(--red);color:var(--red)}
+.tile.red:hover{background:var(--red);color:#fff}
+.hud .mood{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.hud .mood b{border:2px solid #fff;padding:1px 4px 0;font-size:9px;font-weight:400}
+
+/* ---------- hero: the cover, full width ---------- */
+.hero{position:relative;height:min(92vh,880px);min-height:620px;overflow:hidden;background:#060607;border-bottom:4px solid #fff}
+.half{position:absolute;top:0;bottom:0;width:60%;overflow:hidden}
+.half img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.half.l{left:-5%;clip-path:polygon(0 0,100% 0,72% 100%,0 100%)}
+.half.l img{object-position:62% 30%}
+.half.r{right:-5%;clip-path:polygon(28% 0,100% 0,100% 100%,0 100%)}
+.half.r img{object-position:38% 30%}
+.half.r::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 55% 40%,rgba(255,30,30,.3),transparent 65%)}
+.cut{position:absolute;top:-20px;bottom:-20px;left:50%;width:8px;background:#fff;transform:translateX(-50%) skewX(-11.5deg);box-shadow:0 0 22px rgba(255,255,255,.45)}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,0) 30%,rgba(0,0,0,0) 45%,rgba(0,0,0,.92))}
+.logo{display:inline-block;border:6px solid #fff;background:#000;padding:16px 26px 12px;font-size:clamp(40px,8vw,84px);letter-spacing:.14em;line-height:1}
+.hero .logo{position:absolute;left:50%;top:9%;transform:translateX(-50%)}
+.g{position:absolute;bottom:250px;font-size:13px;letter-spacing:2px;padding:9px 11px 8px;background:#fff;color:#000}
+.g.bad{background:var(--red);color:#fff}
+.g.good{left:6%}.g.bad{right:6%}
+.hero .sub{position:absolute;left:0;right:0;bottom:52px;text-align:center;padding:0 16px}
+.hero .sub .l1{font-size:clamp(13px,2vw,20px);letter-spacing:3px;line-height:2.1}
+.hero .sub em{font-style:normal;color:var(--red)}
+.ctas{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:26px}
+.big{font-size:14px;letter-spacing:2px;padding:16px 20px 14px;border-width:4px}
+.big.go{background:#fff;color:#000;box-shadow:6px 6px 0 var(--red)}
+.big.go:hover{background:var(--red);color:#fff;border-color:var(--red);box-shadow:6px 6px 0 #fff}
+.free{margin-top:18px;font-size:10px;letter-spacing:2px;color:var(--dim);line-height:1.8}
+
+/* ---------- doggie log ticker ---------- */
+.log{display:flex;align-items:stretch;background:#000;border-bottom:4px solid #fff;font-size:11px;letter-spacing:1px;overflow:hidden}
+.log b{flex:none;font-weight:400;background:var(--gold);color:#000;padding:12px 14px 10px}
+.log .run{flex:1;overflow:hidden;white-space:pre;padding:12px 0 10px;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.log .run span{display:inline-block;padding-left:16px;animation:tick 70s linear infinite}
+@keyframes tick{to{transform:translateX(-50%)}}
+
+/* ---------- modes: the press-shot layout ---------- */
+.mode{position:relative;max-width:1320px;margin:0 auto;padding:120px 40px;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+.mode::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 74% 50%,rgba(255,40,40,.13),transparent 55%)}
+.mode.flip::before{background:radial-gradient(ellipse at 26% 50%,rgba(255,40,40,.13),transparent 55%)}
+.mode.flip .copy{order:2}
+.kick{font-size:clamp(13px,1.4vw,18px);letter-spacing:4px;color:var(--red);margin-bottom:26px}
+h2{font-size:clamp(28px,3.9vw,52px);line-height:1.35;font-weight:400;letter-spacing:2px;text-shadow:0 6px 0 rgba(0,0,0,.6);margin-bottom:30px}
+.copy p{font-size:clamp(12px,1.15vw,15px);line-height:2.1;color:var(--body);max-width:560px}
+.phones{position:relative;height:720px}
+.ph{position:absolute;border-radius:30px;overflow:hidden;border:4px solid var(--line);background:#000;aspect-ratio:1030/2150;
+  box-shadow:0 30px 60px rgba(0,0,0,.7),0 0 0 11px #121216,0 0 0 13px var(--line)}
+.ph img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.phones .a{height:600px;left:4%;top:70px;transform:rotate(-6deg)}
+.phones .b{height:660px;left:38%;top:20px;transform:rotate(4deg)}
+.tag{position:absolute;white-space:nowrap;right:0;bottom:24px;background:var(--red);color:#fff;font-size:13px;letter-spacing:2px;padding:12px 15px 10px;box-shadow:6px 6px 0 #000;z-index:2}
+
+/* ---------- BONES runs across the DOGCAM floor ---------- */
+.floor{position:relative;height:150px;overflow:hidden;border-top:4px solid #fff;border-bottom:4px solid #fff;
+  background:#16161a;background-image:linear-gradient(rgba(255,255,255,.05) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.05) 2px,transparent 2px);background-size:40px 40px}
+.floor .say{position:absolute;left:24px;top:14px;font-size:9px;letter-spacing:2px;color:var(--dim)}
+.floor .dog{position:absolute;bottom:14px;left:0;width:146px;height:96px;background:url(assets/sprites/run.png) 0 0/876px 96px no-repeat;
+  animation:gallop .6s steps(6) infinite,across 9s linear infinite;filter:drop-shadow(0 0 1px rgba(255,255,255,.55))}
+@keyframes gallop{to{background-position:-876px 0}}
+@keyframes across{from{transform:translateX(-170px)}to{transform:translateX(calc(100vw + 20px))}}
+.floor .bone{position:absolute;bottom:22px;width:26px;opacity:.9}
+
+/* ---------- themes ---------- */
+.themes{max-width:1320px;margin:0 auto;padding:120px 40px 100px}
+.themes p.lede{font-size:clamp(12px,1.15vw,15px);line-height:2.1;color:var(--body);max-width:900px}
+.rack{display:flex;gap:28px;overflow-x:auto;padding:50px 14px 30px;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:#fff #000}
+.rack figure{flex:none;width:210px;scroll-snap-align:start}
+.rack .ph{position:relative;width:100%;height:auto;border-radius:24px;box-shadow:0 20px 40px rgba(0,0,0,.6),0 0 0 8px #121216,0 0 0 10px var(--line);transition:transform .15s steps(3)}
+.rack figure:hover .ph{transform:translateY(-10px)}
+.rack figcaption{margin-top:26px;text-align:center;font-size:12px;letter-spacing:3px}
+.rack figcaption small{display:block;margin-top:10px;font-size:8px;color:var(--dim);letter-spacing:1px}
+.sw{display:flex;justify-content:center;gap:5px;margin-top:10px}
+.sw i{width:14px;height:14px;border:2px solid #fff;display:block}
+
+/* ---------- to-do list (features) + controls ---------- */
+.two{max-width:1320px;margin:0 auto;padding:40px 40px 120px;display:grid;grid-template-columns:1.2fr 1fr;gap:34px;align-items:start}
+.panel{border:4px solid #fff;background:#000;box-shadow:8px 8px 0 var(--red)}
+.panel h3{font-weight:400;font-size:13px;letter-spacing:2px;padding:14px 16px 12px;border-bottom:4px solid #fff;display:flex;justify-content:space-between}
+.panel h3 span{color:var(--dim)}
+.todo{list-style:none}
+.todo li{display:flex;gap:16px;padding:16px;border-bottom:2px dashed #333;font-size:11px;line-height:2;color:var(--body)}
+.todo li:last-child{border-bottom:0}
+.todo li::before{content:"";flex:none;width:16px;height:16px;margin-top:4px;border:3px solid #fff}
+.todo li.done::before{background:#fff;box-shadow:inset 0 0 0 2px #000}
+.todo li b{font-weight:400;color:#fff}
+.keys{padding:18px 16px;font-size:11px;line-height:2.2;color:var(--body)}
+.keys h4{font-weight:400;font-size:11px;color:var(--red);letter-spacing:2px;margin:8px 0 10px}
+.keys h4:not(:first-child){margin-top:26px}
+.k{display:inline-block;border:2px solid #fff;border-bottom-width:5px;padding:2px 7px 0;font-size:10px;color:#fff;margin:0 2px;line-height:1.7}
+
+/* ---------- play ---------- */
+.play{position:relative;text-align:center;padding:120px 24px 130px;border-top:4px solid #fff;background:radial-gradient(ellipse at 50% 55%,rgba(255,40,40,.18),transparent 60%)}
+.play .beg{width:204px;height:220px;margin:0 auto 30px;background:url(assets/sprites/beg.png) 0 0/408px 220px no-repeat;image-rendering:pixelated;animation:beg 1.1s steps(2) infinite;filter:drop-shadow(0 0 1px rgba(255,255,255,.6))}
+@keyframes beg{to{background-position:-408px 0}}
+.play h2{margin-bottom:18px}
+.play .wait{font-size:12px;color:var(--body);letter-spacing:1px;line-height:2}
+.play .ctas{margin-top:40px}
+.bubble{display:inline-block;position:relative;border:3px solid #fff;background:#fff;color:#000;font-size:11px;padding:10px 12px 8px;margin-bottom:12px}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-12px;margin-left:-6px;border:6px solid transparent;border-top-color:#fff}
+
+/* ---------- footer ---------- */
+footer{border-top:4px solid #fff;background:#000;padding:44px 40px;display:flex;gap:40px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+footer .logo{font-size:30px;border-width:5px;padding:10px 18px 8px}
+footer .meta{font-size:9px;line-height:2.2;color:var(--dim);max-width:640px;letter-spacing:.5px}
+footer .meta b{font-weight:400;color:#fff}
+footer .ver{font-size:9px;color:var(--dim);border:2px solid #333;padding:6px 8px 4px}
+
+/* reveal: the game's stepped motion, not a fade */
+.rv{opacity:0;transform:translateY(24px)}
+.rv.in{opacity:1;transform:none;transition:opacity .35s steps(4),transform .35s steps(4)}
+
+/* ---------- phones ---------- */
+@media (max-width:900px){
+  .hud{padding:10px 14px;gap:10px}
+  .hud .clock,.hud .mood{display:none}
+  .hud nav .opt{display:none}
+  .hero{height:auto;min-height:0;aspect-ratio:auto;padding-bottom:40px}
+  .hero .stage{position:relative;height:118vw;max-height:620px;overflow:hidden}
+  .half{width:62%}
+  .hero .logo{top:7%}
+  .g{bottom:22%;font-size:10px}
+  .g.good{left:4%}.g.bad{right:4%}
+  .hero .sub{position:relative;bottom:auto;margin-top:22px}
+  .hero .sub .l1{font-size:12px;letter-spacing:1px}
+  .mode{grid-template-columns:1fr;padding:80px 22px 60px;gap:10px}
+  .mode.flip .copy{order:0}
+  .phones{height:540px;max-width:440px;width:100%;margin:0 auto}
+  .phones .a{height:440px;left:0;top:60px}
+  .phones .b{height:490px;left:auto;right:2%;top:16px}
+  .tag{font-size:10px;right:auto;left:50%;transform:translateX(-50%);bottom:0;white-space:normal;width:max-content;max-width:92%;text-align:center;line-height:1.8}
+  .themes{padding:80px 22px 60px}
+  .rack figure{width:170px}
+  .two{grid-template-columns:1fr;padding:20px 22px 90px}
+  footer{padding:36px 22px}
+}
+@media (min-width:901px){ .hero .stage{position:absolute;inset:0} }
+@media (prefers-reduced-motion:reduce){
+  .floor .dog{animation:gallop .6s steps(6) infinite;left:40%}
+  .log .run span{animation:none;padding-left:16px}
+  .rv{opacity:1;transform:none}
+  .hud .rec i{animation:none}
+}
+</style>
+</head>
+<body>
+<canvas id="bonefall" aria-hidden="true"></canvas>
+
+<header class="hud">
+  <div class="rec"><i></i>DOGCAM</div>
+  <div class="clock" id="clock">DAY 1 08:00</div>
+  <nav>
+    <a class="tile opt" href="#modes">MODES</a>
+    <a class="tile opt" href="#themes">THEMES</a>
+    <a class="tile opt" href="#todo">TO-DO LIST</a>
+    <a class="tile red" href="play/">&#9654; PLAY</a>
+  </nav>
+  <div class="mood"><b>!</b>HAPPY</div>
+</header>
+
+<main>
+  <!-- the cover -->
+  <section class="hero" aria-label="BONES">
+    <div class="stage">
+      <div class="half l"><img src="assets/port_happy.jpeg" alt="BONES, happy, tongue out"></div>
+      <div class="half r"><img src="assets/port_savage.jpeg" alt="BONES, savage, red eyes and teeth"></div>
+      <div class="cut"></div><div class="shade"></div>
+      <h1 class="logo">BONES</h1>
+      <div class="g good">GOOD BOY</div><div class="g bad">BAD DOG</div>
+    </div>
+    <div class="sub">
+      <div class="l1">RAISE HIM <em>&middot;</em> FIGHT FOR HIM<br><em>A DOG IS FOR LIFE.</em></div>
+      <div class="ctas">
+        <a class="tile big go" href="play/">&#9654; PLAY IN BROWSER</a>
+        <a class="tile big" id="itch" href="#play">GET IT ON ITCH.IO</a>
+      </div>
+      <div class="free">FREE TO PLAY IN YOUR BROWSER AND ON ANDROID</div>
+    </div>
+  </section>
+
+  <div class="log" aria-label="Doggie log"><b>DOGGIE LOG:</b><div class="run"><span id="logline">BONES IS HOME. KEEP HIM ALIVE.</span></div></div>
+
+  <div id="modes"></div>
+  <section class="mode">
+    <div class="copy rv">
+      <div class="kick">DOGCAM</div>
+      <h2>RAISE HIM.<br>KEEP HIM<br>ALIVE.</h2>
+      <p>Adopt BONES, a rottweiler pup who needs feeding, walking, play and a lot of love. Check in on him any time on the DOGCAM. Watch his mood on his face, and watch him grow.</p>
+    </div>
+    <div class="phones rv">
+      <div class="ph a"><img src="assets/shots/title.jpg" alt="Title screen: choose your dog" loading="lazy"></div>
+      <div class="ph b"><img src="assets/shots/dogcam.jpg" alt="The DOGCAM: BONES in his room" loading="lazy"></div>
+      <div class="tag">A DOG IS FOR LIFE.</div>
+    </div>
+  </section>
+
+  <div class="floor" aria-hidden="true"><div class="say">BONES &mdash; ZOOMIES</div><div class="dog"></div></div>
+
+  <section class="mode flip">
+    <div class="copy rv">
+      <div class="kick">DOGPARK</div>
+      <h2>BARK THE PARK<br>INTO LINE.</h2>
+      <p>Wave after wave of birds, cats, nut-throwing squirrels and laser-eyed mad ones. One thumb steers with the paw stick, the other barks, dashes and leaps. Recruit friends, set the trees on fire, and save your bones for upgrades.</p>
+    </div>
+    <div class="phones rv">
+      <div class="ph a"><img src="assets/shots/park-a.jpg" alt="DOGPARK: a wave of cats and birds" loading="lazy"></div>
+      <div class="ph b"><img src="assets/shots/park-b.jpg" alt="DOGPARK: BONES and his friends" loading="lazy"></div>
+      <div class="tag">RECRUIT FRIENDS. SET TREES ON FIRE.</div>
+    </div>
+  </section>
+
+  <section class="mode">
+    <div class="copy rv">
+      <div class="kick">DOGPARK UNLEASHED</div>
+      <h2>THEN THE<br>GROUND<br>OPENS.</h2>
+      <p>Clear the park and it comes back at night. You get a blade and a pair of wings, and something comes up out of the ground to meet you. Dodge, bark back, and bring down WOLFIE.</p>
+    </div>
+    <div class="phones rv">
+      <div class="ph a"><img src="assets/shots/boss-a.jpg" alt="WOLFIE rises" loading="lazy"></div>
+      <div class="ph b"><img src="assets/shots/boss-b.jpg" alt="WOLFIE, phase one" loading="lazy"></div>
+      <div class="tag">A BOSS FIGHT WITH TEETH.</div>
+    </div>
+  </section>
+
+  <section class="mode flip">
+    <div class="copy rv">
+      <div class="kick">SHEEP HERDING</div>
+      <h2>HERD THE FLOCK<br>UP THE<br>MOUNTAIN.</h2>
+      <p>When he needs a job: a whole second game. Push the flock past holes, wolves, rigs on the road and eagles overhead, one field at a time, all the way to the summit.</p>
+    </div>
+    <div class="phones rv">
+      <div class="ph a"><img src="assets/shots/herd-map.jpg" alt="The mountain map" loading="lazy"></div>
+      <div class="ph b"><img src="assets/shots/herd-field.jpg" alt="Herding sheep in the open field" loading="lazy"></div>
+      <div class="tag">SEVEN FIELDS TO THE TOP.</div>
+    </div>
+  </section>
+
+  <section class="themes" id="themes">
+    <div class="rv">
+      <div class="kick">MAKE IT YOURS</div>
+      <h2>ELEVEN LOOKS.<br>ONE GOOD BOY.</h2>
+      <p class="lede">Switch the whole game between eleven themes, from a pocket handheld to the trading floor. Every button, every panel, every word.</p>
+    </div>
+    <div class="rack" id="rack"></div>
+  </section>
+
+  <div class="floor" aria-hidden="true" style="border-bottom:0"><div class="say">BONES &mdash; FETCH</div><div class="dog" style="animation-delay:0s,-4.5s"></div></div>
+
+  <section class="two" id="todo">
+    <div class="panel rv">
+      <h3>TO-DO LIST <span id="todocount">0/8</span></h3>
+      <ul class="todo" id="todolist">
+        <li><span><b>RAISE HIM.</b> A virtual pet you feed, walk and play with, with moods you can see on his face.</span></li>
+        <li><span><b>HOLD THE PARK.</b> Bird storms, alpha cats, apes, mad squirrels. Wave after wave.</span></li>
+        <li><span><b>BRING DOWN WOLFIE.</b> A full boss fight under the park at night.</span></li>
+        <li><span><b>HERD THE FLOCK.</b> A second campaign, seven fields up the mountain.</span></li>
+        <li><span><b>BUILD A PACK.</b> Recruit friends and upgrade them. Earn the leap, the whirlwind and judgment.</span></li>
+        <li><span><b>LEAVE A LEGACY.</b> When BONES grows old, his pup carries on stronger, and the memorial wall remembers him.</span></li>
+        <li><span><b>PICK A LOOK.</b> Eleven themes that restyle the whole interface.</span></li>
+        <li><span><b>TAKE HIM ANYWHERE.</b> Plays in the browser on phone and desktop, and on Android.</span></li>
+      </ul>
+    </div>
+    <div class="panel rv">
+      <h3>CONTROLS <span>ONE THUMB</span></h3>
+      <div class="keys">
+        <h4>ON A PHONE</h4>
+        Put a thumb anywhere on the right half to move with the paw stick. Tap <span class="k">BARK</span>, <span class="k">DASH</span> and your earned moves on the left.
+        <h4>ON A COMPUTER</h4>
+        Click and drag on the right half to move. <span class="k">SPACE</span> barks and <span class="k">SHIFT</span> dashes. In sheep herding, steer with <span class="k">&larr;&uarr;&darr;&rarr;</span> or <span class="k">WASD</span>.
+      </div>
+    </div>
+  </section>
+
+  <section class="play" id="play">
+    <div class="bubble">WOOF?</div>
+    <div class="beg" role="img" aria-label="BONES sits and begs"></div>
+    <h2 class="rv">HE'S WAITING.</h2>
+    <p class="wait">Free. No download. No sign up.<br>Open it on your phone and hold it upright.</p>
+    <div class="ctas">
+      <a class="tile big go" href="play/">&#9654; PLAY IN BROWSER</a>
+      <a class="tile big" id="itch2" href="#play">GET IT ON ITCH.IO</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div><div class="logo">BONES</div></div>
+  <div class="meta">
+    <b>BONES &copy; 2026 James Scott. All rights reserved.</b><br>
+    Music: "8-bit lofi space relaxation" by Clock Eyes; "A Bit Of Hope" by Fesliyan Studios.<br>
+    Font: Press Start 2P (SIL Open Font License).<br>
+    A DOG IS FOR LIFE. ADOPT RESPONSIBLY.
+  </div>
+  <div class="ver">v0.427a</div>
+</footer>
+
+<script>
+// Where "GET IT ON ITCH.IO" goes. Put the store page here; while it's empty the buttons are hidden.
+const ITCH_URL = "";
+for (const id of ["itch","itch2"]) { const a=document.getElementById(id); if (ITCH_URL) a.href=ITCH_URL; else a.remove(); }
+
+// The PLAY buttons open play/, which website/build.sh fills with the newest game.
+// If the game isn't there (a preview without it), they go to itch.io instead, or say it's on its way.
+fetch("play/index.html",{method:"HEAD"}).then(r=>{ if(!r.ok) throw 0; }).catch(()=>document.querySelectorAll('a[href="play/"]').forEach(a=>{
+  if (ITCH_URL) { a.href=ITCH_URL; } else { a.removeAttribute("href"); a.style.cursor="default"; if(a.classList.contains("big")) a.textContent="PLAY: COMING SOON"; }
+}));
+
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// themes, with the game's own names, lines and swatches
+const TH=[["pocket","POCKET","THE HANDHELD",["#9bbc0f","#306230","#0f380f"]],["brat","PINK BRAT","BARBIE, BUT BRAT",["#ffd1e8","#e0218a","#8ace00"]],
+ ["scrapbook","SCRAPBOOK","HIS OWNER'S DIARY",["#fdfaf0","#1f2a6b","#e0402c"]],["spatial","SPATIAL","FLOATING GLASS",["#ff6fb5","#5b8cff","#ffb36b"]],
+ ["terminal","TERMINAL","THE TRADING FLOOR",["#000","#ffa028","#1a3fd6"]],["riso","RISO","THE ZINE",["#f3eee3","#0078bf","#ff48b0"]],
+ ["biscuit","BISCUIT","WARM AND DOGGY",["#fbf1de","#8b5a2b","#cf4f2b"]],["pitwall","PIT WALL","MOTORSPORT",["#141418","#e10600","#b44cff"]]];
+document.getElementById("rack").innerHTML=TH.map(([id,n,d,sw])=>`<figure><div class="ph"><img src="assets/shots/theme-${id}.jpg" alt="${n} theme"></div><figcaption>${n}<div class="sw">${sw.map(c=>`<i style="background:${c}"></i>`).join("")}</div><small>${d}</small></figcaption></figure>`).join("");
+
+// DOGCAM clock: a game day passes every real minute
+const clock=document.getElementById("clock"), t0=Date.now();
+setInterval(()=>{ const m=Math.floor((Date.now()-t0)/1000*24)+8*60, day=1+Math.floor(m/1440), hh=String(Math.floor(m/60)%24).padStart(2,"0"), mm=String(m%60).padStart(2,"0"); clock.textContent=`DAY ${day} ${hh}:${mm}`; },1000);
+
+// doggie log
+const LOG=["BONES IS HOME. KEEP HIM ALIVE.","BONES ATE HIS DINNER. GOOD BOY.","A SQUIRREL THREW A NUT AT BONES. RUDE.","BONES BARKED. THE BIRDS LEFT.","SOMETHING IS MOVING UNDER THE PARK.","THE FLOCK IS WAITING AT THE BOTTOM OF THE MOUNTAIN.","BONES WANTS TO PLAY FETCH.","A DOG IS FOR LIFE."];
+const ll=LOG.join("   \u00b7   ")+"   \u00b7   "; document.getElementById("logline").textContent=ll+ll;
+
+// to-do list ticks itself off as you scroll past it
+const items=[...document.querySelectorAll("#todolist li")], cnt=document.getElementById("todocount");
+const tick=()=>cnt.textContent=items.filter(l=>l.classList.contains("done")).length+"/"+items.length;
+const io=new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) return; e.target.classList.add("in");
+  if(e.target.querySelector("#todolist")) items.forEach((l,i)=>setTimeout(()=>{l.classList.add("done");tick();}, RM?0:300+i*260));
+  io.unobserve(e.target); }),{threshold:.2});
+document.querySelectorAll(".rv").forEach(el=>io.observe(el));
+tick();
+
+// the title screen's scatter of bones, drifting down
+(()=>{ const c=document.getElementById("bonefall"), x=c.getContext("2d"); let W,H,B=[];
+  const size=()=>{ const d=Math.min(2,devicePixelRatio||1); W=c.width=innerWidth*d; H=c.height=innerHeight*d; x.setTransform(1,0,0,1,0,0); };
+  size(); addEventListener("resize",size);
+  const n=innerWidth<700?22:42;
+  for(let i=0;i<n;i++) B.push({x:Math.random(),y:Math.random(),s:14+Math.random()*30,r:Math.random()*6.28,vr:(Math.random()-.5)*.01,vy:.00012+Math.random()*.00025,a:.04+Math.random()*.08,gold:Math.random()<.06});
+  const bone=(b)=>{ const d=Math.min(2,devicePixelRatio||1), s=b.s*d/16; x.save(); x.translate(b.x*W,b.y*H); x.rotate(b.r); x.scale(s,s);
+    x.globalAlpha=b.gold?b.a*2.2:b.a; x.fillStyle=b.gold?"#f5c518":"#fff"; x.fillRect(-5,-1.5,10,3);
+    for(const [cx,cy] of [[-5,-2],[-5,2],[5,-2],[5,2]]){ x.beginPath(); x.arc(cx,cy,2.4,0,6.29); x.fill(); } x.restore(); };
+  const draw=()=>{ x.clearRect(0,0,W,H); for(const b of B){ if(!RM){ b.y+=b.vy; b.r+=b.vr; if(b.y>1.05){ b.y=-.05; b.x=Math.random(); } } bone(b); } if(!RM) requestAnimationFrame(draw); };
+  draw(); })();
+</script>
+</body>
+</html>
