@@ -11,6 +11,7 @@ A mobile-first pixel dog game: raise BONES on the DOGCAM, fight off the DOGPARK,
 | `bones-vX.XXXa.html` | The game. The version is in the filename and in the title screen tag. |
 | `android/` | Android wrapper: a WebView app around the html. `android/build.sh` builds the APK. |
 | `itch/` | itch.io release. `itch/build.sh` makes the upload zip, `STORE-PAGE.md` has the store text, `media/` the cover and screenshots, `press/` the scripts that made them. |
+| `website/` | The BONES website. See "The website" below. |
 | `COPYRIGHT.md`, `LICENSE` | All rights reserved. BONES is © 2026 James Scott. |
 
 ## Working on it
@@ -37,3 +38,11 @@ A mobile-first pixel dog game: raise BONES on the DOGCAM, fight off the DOGPARK,
 | Touch controls | `makePawStick`, `.gdeck` (CSS) |
 | Themes | `THEMES`, `<style id="themeCSS">` |
 | Save data | `S.`, `loadGame`, `saveGame` |
+
+## The website
+
+`website/` is the BONES website, in the same black, white and red pixel style as the game and the itch.io art. It is plain static files: `index.html` and `assets/` (screens captured from the game with `itch/press/cap.mjs`, the cover portraits, BONES's run and beg sprites from the game, and the Press Start 2P font).
+
+- Run `./website/build.sh` before uploading it. It copies the newest `bones-v*.html` to `website/play/index.html`, which the PLAY buttons open, and puts the version in the footer. That copy is gitignored.
+- Set `ITCH_URL` near the bottom of `website/index.html` to the itch.io page to show the GET IT ON ITCH.IO buttons.
+- Upload the whole `website/` folder to any static host (GitHub Pages, Netlify, itch.io's own HTML upload).
