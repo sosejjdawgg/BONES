@@ -6905,8 +6905,36 @@ function dogMuzzleOf(key, art, img, fi, sx, sw, sh, face, foot, lift){
   for(let yy=yTop; yy<yEnd; yy++)
     for(let xx=Math.max(0,tip-near); xx<=Math.min(sw-1,tip+near); xx++)
       if(A(xx,yy)){ sy+=yy; n++; }
-  const my = n ? sy/n + band*0.10 : yTop+band*0.55;     // a shade under the middle of the snout
-  const mx = tip - face*headW*0.10;                     // ...and just INSIDE the nose, not on it
+  let my = n ? sy/n + band*0.10 : yTop+band*0.55;       // a shade under the middle of the snout
+  let mx = tip - face*headW*0.10;                       // ...and just INSIDE the nose, not on it
+  /* THE TONGUE IS THE MOUTH. The outline guess above lands on the upper muzzle - the ball sat over
+     his eye, and on the walk-toward-you sheet (no forward edge at all) the "head" band found his
+     raised TAIL, so he trotted home with the ball on his backside. Every sheet he carries in draws
+     a pink tongue exactly where the jaws open, so when one is there the ball goes on it: centred
+     across the tongue, at its top, which is the gap between his teeth. Searched only around the
+     head (ahead of the snout band for side views, below the back line for head-on ones) so a pink
+     ear lining can never be mistaken for it. Themes that recolour him to two inks have no pink
+     and keep the outline answer. */
+  { const xa = face>0 ? Math.max(0,Math.round(tip-headW*0.45)) : face<0 ? Math.max(0,tip-2) : 0;
+    const xb = face>0 ? Math.min(sw-1,tip+2) : face<0 ? Math.min(sw-1,Math.round(tip+headW*0.45)) : sw-1;
+    const ya = face ? Math.max(0,Math.round(my-band*0.25)) : Math.max(0,Math.round(foot-L-art.body*0.55));
+    const yb = Math.min(sh-1, Math.round(foot-L-art.body*0.10));
+    const px=[];
+    for(let yy=ya; yy<=yb; yy++) for(let xx=xa; xx<=xb; xx++){
+      const i=(yy*sw+xx)*4, R=d[i], G=d[i+1], B=d[i+2];
+      if(d[i+3]>128 && R>140 && R-G>50 && B>70 && R-B>20) px.push(xx,yy);
+    }
+    // the tongue is the bulk of the pink; a stray glint in his eye is a pixel or two, so anything
+    // more than a few rows off the middle of the pink is dropped before the tongue is measured
+    if(px.length>=(face?8:4)){            // head-on the tongue is only a few pixels wide
+      const ys=[]; for(let i=1;i<px.length;i+=2) ys.push(px[i]); ys.sort((a,b)=>a-b);
+      const med=ys[ys.length>>1];
+      let tn=0, tx0=sw, tx1=-1, ty0=sh;
+      for(let i=0;i<px.length;i+=2){ const xx=px[i], yy=px[i+1]; if(Math.abs(yy-med)>5) continue;
+        tn++; if(xx<tx0) tx0=xx; if(xx>tx1) tx1=xx; if(yy<ty0) ty0=yy; }
+      if(tn>=3){ mx=(tx0+tx1)/2 - face; my=ty0+1; }
+    }
+  }
   const out={ mx, my };
   MUZZLE[ck]=out;
   return out;
@@ -6944,7 +6972,9 @@ function dogSprite(){
     return { key:"dir:"+D.k, art:a, img, fi:f, flip:!!D.f, face, lift:0,
              foot:(feet&&feet[f])||a.foot, sx:f*a.w, sw:a.w, sh:a.h, leap:false };
   }
-  const fkey = stt==="fetch" ? (CAM.fetchPhase===4?"idle":"come")
+  /* A FETCHING DOG THAT IS NOT MOVING IS STANDING. "come" is the park's walk strip - other art, a
+     different size and shadow - and it flashed up for one frame every time he turned for home. */
+  const fkey = stt==="fetch" ? "idle"
              : (stt==="catch" && CAM.flyReach && FLY.active) ? "beg"
              : stt==="wash"  ? (WASH.heat>0.05?"shake":"idle")
              : (CAMFRAME[stt]||stt);
@@ -6959,7 +6989,12 @@ function dogSprite(){
 }
 /* His mouth, as an offset from his floor spot: sideways in floor units, and up off the carpet. */
 function dogMouthOff(){
-  const B=dogBodyFloor();
+  /* AT HIS OWN DEPTH. dogBodyFloor() converts his height to floor units at one fixed depth, but he
+     is drawn on a gentler size falloff (DOG_DEPTH) than the floor's own. So the further he was from
+     that one depth the further the ball came off his mouth: under his jaw at the back wall, over
+     his eyes at your feet - which is the ball floating loose of him on the way home. Converting at
+     the depth he is standing at puts it back on the drawing everywhere in the room. */
+  const B=dogBodyF()*RMH/rmUnit(CAM.z);
   const lz=(CAM.lz||0)*RMH/rmUnit(CAM.z);
   const S_=dogSprite();
   if(!S_||!S_.art) return { dx:0, hz:B*0.73+lz };
@@ -6981,6 +7016,86 @@ function dogMouthPt(){
   const o=dogMouthOff();
   const fx=clamp(CAM.x+o.dx,0,1);
   return { x:rmX(fx,CAM.z), y:rmY(CAM.z)-o.hz*rmUp(CAM.z), fx, fz:CAM.z, hz:o.hz };
+}
+/* ==================== THE BALL IN HIS JAWS ====================
+   The carried ball used to be pinned to whatever dogMouthOff said this frame, so every time the
+   answer jumped - picking it up off the carpet, turning round, swapping the standing set for a
+   walk sheet - the ball teleported: off the floor into his mouth in one frame, from one side of
+   his head to the other in one frame. It read as a ball floating loose of him.
+   Now the ball rides an OFFSET from his floor spot, re-read every frame (tick AND draw) from the
+   sprite actually on screen, so a turn or a sheet swap carries it with his teeth in the same frame.
+   The one real move - off the carpet and up into his mouth - is tweened with Anime.js from wherever
+   the ball was, so it is lifted rather than teleported. Reduce Motion snaps. */
+const CARRY={ k:1, fdx:0, fhz:0, fdz:0, dx:0, hz:0, dz:0, tw:null };
+function carryBlend(fdx,fhz,fdz,ms,ease){
+  CARRY.fdx=fdx; CARRY.fhz=fhz; CARRY.fdz=fdz;
+  if(CARRY.tw){ CARRY.tw.pause(); CARRY.tw=null; }
+  const A=(window.anime && !SETTINGS.reduceMotion) ? window.anime : null;
+  if(!A){ CARRY.k=1; return; }
+  CARRY.k=0;
+  CARRY.tw=A.animate(CARRY,{ k:[0,1], duration:ms, ease, onComplete:()=>{ CARRY.tw=null; CARRY.k=1; } });
+}
+// the moment he takes it: from where it was lying (or flying) up into his mouth
+function carryPickup(){
+  carryBlend(BALL.x-CAM.x, BALL.hz||0, BALL.z-CAM.z, 190, "outBack(1.4)");
+  carrySync();
+}
+// put the ball where his jaws are THIS frame - called by the tick and again by the draw, so the
+// ball can never be a frame behind the sprite it is drawn on
+function carrySync(){
+  if(!BALL.carried) return;
+  const m=dogMouthOff();
+  /* A CUT IN THE ART IS A CUT FOR THE BALL. When he turns or swaps sheets the sprite changes in
+     one frame, so a ball that eased across after it was left hanging in the air beside him. It is
+     in his teeth: it goes where they go, the same frame. Only a real move of the ball - the pickup
+     - is tweened. */
+  const k=CARRY.k;
+  CARRY.dx=CARRY.fdx+(m.dx-CARRY.fdx)*k;
+  CARRY.hz=CARRY.fhz+(m.hz-CARRY.fhz)*k;
+  CARRY.dz=CARRY.fdz*(1-k);
+  BALL.x=clamp(CAM.x+CARRY.dx,0.02,0.98); BALL.z=clamp(CAM.z+CARRY.dz,0.04,0.98); BALL.hz=CARRY.hz;
+  ballSyncY();
+}
+/* MOUTH FIRST. He used to walk until his MIDDLE was on the ball, so it was picked up from between
+   his front legs and floated up to his face. He now stops with his mouth over it: his own reach
+   short of it, on whichever side he is coming from (kept steady once he is close, so he cannot
+   hunt back and forth over it). */
+function fetchApproachX(bx){
+  const reach=0.55*dogBodyF()*RMH/rmUnit(CAM.z);
+  const side = Math.abs(bx-CAM.x)>reach*0.6 ? Math.sign(bx-CAM.x) : (CAM.dir<0?-1:1);
+  return clamp(bx-side*reach, 0.05, 0.95);
+}
+/* LETTING GO. It leaves from his mouth and falls - one bounce - to the carpet right under it, in
+   front of him. It used to reappear a fixed step to the RIGHT of his middle, whichever way he
+   faced, which for a dog facing left is under his tail. */
+function carryRelease(){
+  if(CARRY.tw){ CARRY.tw.pause(); CARRY.tw=null; } CARRY.k=1;
+  BALL.carried=false; BALL.off=false;
+  BALL.vx=0; BALL.vz=0; BALL.vy=0; BALL.vh=0.25;
+  BALL.settle={ z:BALL.z };
+  ballSyncY();
+}
+/* HELD, NOT STUCK ON. A ball painted wholly over the dog looks like a sticker on him. So once it
+   is down, the part of HIM that belongs in front of it is painted again, clipped to the ball:
+   side-on, the top of the ball goes back under his upper jaw, which is what makes it read as
+   gripped; walking away, his head hides it altogether; head-on it stays in front, in his teeth. */
+function carryJawOver(ctx,w,h){
+  const sp=dogSprite(), M=DOGMASK;
+  if(!sp||!M||EVO.active||sp.key==="dir:S") return;
+  const bp=ballScreen(), bx=bp.x*w, by=bp.y*h, r=Math.max(3,8*bp.sc)+2;
+  ctx.save();
+  ctx.beginPath();
+  if(sp.key==="dir:N") ctx.rect(bx-r, by-r, 2*r, 2*r);
+  else ctx.rect(bx-r, by-r, 2*r, r*0.85);
+  ctx.clip();
+  if(M.run) dogRunDraw(ctx,M.w,M.h,M.x,M.z,M.oct,M.fi,undefined,true);
+  else if(M.dir) dogDirDraw(ctx,M.w,M.h,M.x,M.z,M.oct,M.fi,undefined,true);
+  else if(M.img){
+    ctx.imageSmoothingEnabled=false;
+    if(M.flip){ ctx.translate(M.cx*2,0); ctx.scale(-1,1); }
+    ctx.drawImage(M.img, M.x0, M.y0, M.dw, M.dh);
+  }
+  ctx.restore();
 }
 // how high off the floor he is right now, sprite plus code, in canvas fractions
 // how far off the floor his FEET are, in floor units
@@ -7085,6 +7200,7 @@ function dogLeapCatch(){
   const m=dogMouthPt();
   BALL.vx=0; BALL.vz=0; BALL.vh=0;
   BALL.held=false; BALL.vx=0; BALL.vy=0; BALL.carried=true; BALL.off=false; BALL.settle=null;
+  carryPickup();
   CAM.freeze=LEAP_FREEZE;                                  // the hitstop: contact you can feel
   CAMFX.push({x:m.x, y:m.y, r:0.012, life:0.34, max:0.34});
   CAMFX.push({x:m.x, y:m.y, r:0.030, life:0.24, max:0.24});
@@ -7267,9 +7383,8 @@ function heartsBurst(n){
 function dropBallHere(){
   pupDropBall();
   if(!BALL.carried) return;
-  BALL.carried=false; BALL.off=false;
-  BALL.x=clamp(CAM.x+CAMDWF*0.8,0.03,0.95); BALL.y=0.795;
-  BALL.vx=0; BALL.vy=0; BALL.cool=1.5;
+  carrySync(); carryRelease();     // out of his mouth and down, not reappearing beside him
+  BALL.cool=1.5;
   CAM.fetchPhase=0;
 }
 function toggleRest(){
@@ -7378,8 +7493,7 @@ function camBehavior(dt){
   } else if(BALL.carried){
     // IN HIS MOUTH, and that now means his mouth: the measured muzzle of the frame on screen,
     // sideways offset and all, rather than his floor centre at a guessed height
-    const m=dogMouthOff();
-    BALL.x=clamp(CAM.x+m.dx,0.02,0.98); BALL.z=CAM.z; BALL.hz=m.hz; ballSyncY();
+    carrySync();                   // ...eased across any cut - see THE BALL IN HIS JAWS
   } else if(BALL.off){
     ballSyncY();
   } else if(BALL.held){
@@ -7578,7 +7692,7 @@ function camBehavior(dt){
        dir-dependent mouth offset and strobed whenever the two disagreed; with a real position for
        each of them the question is only "which way is it from me", which cannot oscillate. */
     const lead=0.22, fs=BIN.ball==="in"?binFetchSpot():null;     // in the bin: go and stand by it
-    const tx=fs?fs.x:clamp(BALL.x+BALL.vx*lead,0.05,0.95), tz=fs?fs.z:clamp(BALL.z+BALL.vz*lead,0.08,0.95);
+    const tx=fs?fs.x:fetchApproachX(clamp(BALL.x+BALL.vx*lead,0.05,0.95)), tz=fs?fs.z:clamp(BALL.z+BALL.vz*lead,0.08,0.95);
     const d=Math.hypot(tx-CAM.x,(tz-CAM.z)*1.1);
     const near=d<0.10;
     CAM.state = (near && BALL.hz>dogBodyFloor()*0.25) ? "catch" : "chase";
@@ -7587,6 +7701,7 @@ function camBehavior(dt){
     camGoto(tx,tz, near?0.22:0.62, dt);
     if(d<0.085 && BALL.hz<dogBodyFloor()*0.85 && !binHolds()){
       BALL.held=false; BALL.vx=0; BALL.vz=0; BALL.vh=0; BALL.carried=true; BALL.settle=null;
+      carryPickup();
       let bonus=0, m0=TRICK.mult, t0=TRICK.ticks;
       if(TRICK.live){
         let q=0, label = BALL.hz>0.01 ? "AIR CATCH" : "CATCH";
@@ -7615,24 +7730,25 @@ function camBehavior(dt){
       CAM.moving=false;
       if(CAM.t>0.9){ CAM.fetchPhase=3; CAM.t=0; }
     } else if(CAM.fetchPhase===1 || CAM.fetchPhase===5){   // go to wherever it lies
-      const ft = BIN.ball==="in" ? binFetchSpot() : BALL;
+      const ft = BIN.ball==="in" ? binFetchSpot() : {x:fetchApproachX(BALL.x), z:BALL.z};
       if(camGoto(ft.x,ft.z,0.62,dt) && !binHolds()){
         BALL.carried=true; BALL.off=false; BALL.vx=0; BALL.vz=0; BALL.vh=0; BALL.held=false;
-        BALL.settle=null;
+        BALL.settle=null; carryPickup();
         fetchReturned();
         CAM.fetchPhase=4; CAM.t=0; beep(320,.06);
       }
     } else {                                      // trot back to the near edge, drop it, bark
       if(camGoto(SPOT.near.x,SPOT.near.z,0.50,dt)){
-        BALL.carried=false;
-        BALL.x=clamp(CAM.x+0.10,0.06,0.94); BALL.z=clamp(CAM.z-0.04,0.08,0.95);
-        BALL.hz=0; BALL.vx=0; BALL.vz=0; BALL.vh=0; BALL.cool=1.4;
+        BALL.cool=1.4;
         BALL.needsFetch=false;      // delivered to his spot: the job is done until you throw again
         S.fun=clamp(S.fun+6,0,100); S.mood=clamp(S.mood+3,0,100);
         addXP(3);
         toast("BONES DROPS THE BALL! +FUN"); beep(880,.07); setTimeout(()=>beep(1100,.07),90);
         bark(1); setTimeout(()=>bark(0.9),150);
         CAM.state="bark"; CAM.woof=1.8; CAM.t=0; CAM.until=1.8; CAM.fi=0; CAM.fetchPhase=0;
+        // dropped from his jaws, in front of him - measured on the pose he barks in, not the one he
+        // trotted home in: off the head-on walk sheet it fell from his chin into his own legs
+        carrySync(); carryRelease();
         dogSay("WOOF!",1.8,["AGAIN! AGAIN!","THROW IT AGAIN!","DID YOU SEE THAT?"][Math.floor(Math.random()*3)]);
         if(Math.random()<0.45) CAM.loungeNext="ball";              // a run like that: a lie-down by his ball
       }
@@ -8498,6 +8614,9 @@ const CAMFRAME={
      bound with all four feet off the carpet, was the wrong answer for every one of them. Barking
      at you from the near edge is the one you saw most: he ran on the spot through all of it. */
   zoomies:"idle", chase:"idle", walk:"idle", bark:"idle", party:"dance",
+  // ...and the frame he pulls up after you call him. Unlisted, it fell through to DOGIMG.come -
+  // the PARK's walk strip, other art at another size - which flashed up as he stopped
+  come:"idle",
   // snapping at the fly is a jump, not the odd pawing-at-the-air pose it used to be
   catch:"jump",
   drinkgo:"idle", eatgo:"idle", beggo:"idle", treatgo:"idle",
@@ -11236,7 +11355,9 @@ function drawCam(t){
   /* WHICH ART EACH STATE WEARS. This was one ternary chain; the answer changed for nine states
      at once and a chain that long cannot be read or audited. Anything not named here falls back to
      a set of its own name, which is how the older frames (catch, shake) keep working untouched. */
-  const fkey = stt==="fetch" ? (CAM.fetchPhase===4?"idle":"come")
+  /* A FETCHING DOG THAT IS NOT MOVING IS STANDING. "come" is the park's walk strip - other art, a
+     different size and shadow - and it flashed up for one frame every time he turned for home. */
+  const fkey = stt==="fetch" ? "idle"
              : (stt==="catch" && CAM.flyReach && FLY.active) ? "beg"
              : stt==="wash"  ? (WASH.heat>0.05?"shake":"idle")
              : (CAMFRAME[stt]||stt);
@@ -11322,7 +11443,7 @@ function drawCam(t){
       ? (1-kK)*(art.lift[CAM.fi%frames.length]||0)*(dh/art.h) : 0;
     // "roll" is in here now: he travels while he rolls, and a dog rolling left drawn facing
     // right is a dog sliding backwards across his own carpet
-    const flip = (stt==="zoomies"||stt==="walk"||stt==="sniff"||stt==="inspect"||stt==="lounge"||stt==="loungeup"||stt==="idle"||stt==="catch"||stt==="come"||stt==="chase"||stt==="fetch"||stt==="drinkgo"||stt==="drink"||stt==="eatgo"||stt==="eat"||stt==="treatgo"||stt==="treateat"||stt==="beggo"||stt==="beg"||stt==="begwait"||stt==="stay"||stt==="party"||stt==="roll") && CAM.dir<0;
+    const flip = (stt==="zoomies"||stt==="bark"||stt==="walk"||stt==="sniff"||stt==="inspect"||stt==="lounge"||stt==="loungeup"||stt==="idle"||stt==="catch"||stt==="come"||stt==="chase"||stt==="fetch"||stt==="drinkgo"||stt==="drink"||stt==="eatgo"||stt==="eat"||stt==="treatgo"||stt==="treateat"||stt==="beggo"||stt==="beg"||stt==="begwait"||stt==="stay"||stt==="party"||stt==="roll") && CAM.dir<0;
     // his shadow first, from the same {x,z}, then a contact shadow under each paw that is down -
     // see PLANTED. Nothing touches the floor while a leap has him in the air.
     { const up=clamp(dogLift()/Math.max(1e-4,dogBodyFloor()*0.55),0,1);
@@ -11343,7 +11464,9 @@ function drawCam(t){
   if(binFront) drawBin(ctx,w,h,t);
   if(bowlsFront) drawRoomFurniture(ctx,w,h,t,gy,bwlX,bwlY,fbX,fbY,bwlW,bwlH,bw2,bh2);
   if(!pupDone) pupDraw(ctx,w,h,t);
+  if(BALL.carried) carrySync();                  // this frame's jaws, not last tick's
   if(BALL.held || BALL.carried) drawBallNow();   // ...over the room rather than behind it
+  if(BALL.carried) carryJawOver(ctx,w,h);        // ...and back under his top lip - see HELD, NOT STUCK ON
   // bags put down somewhere that is not the bin
   for(const b of BAGS){ rmShadow(ctx,w,h,b.x,b.z,0.03,0.3); drawBag(ctx,rmX(b.x,b.z)*w,rmY(b.z)*h-9*rmSc(b.z),15*rmSc(b.z),t,false); }
   // indoor accidents — drawn last of the room fixtures so a poo pile is always visible (and
