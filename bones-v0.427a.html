@@ -4873,6 +4873,7 @@ $("#dogcv").addEventListener("pointerdown",e=>{
   if(S.pup.owned && PUPBOX && fx>PUPBOX.x0 && fx<PUPBOX.x1 && fy>PUPBOX.y0 && fy<PUPBOX.y1 && !(onDog && CAM.z>PUP.z)){
     S.sel="pup"; renderDogSel(); flashDogSel();
     S.pup.mood=clamp(S.pup.mood+2,0,100); tickTodo("p_pet");
+    pupReact("pat",1.3);
     heartsBurst(1); beep(720,.05);
     return;
   }
@@ -6422,6 +6423,7 @@ function giveBone(){
     S.snacks--;
     S.pup.hunger=clamp(S.pup.hunger+12,0,100); S.pup.mood=clamp(S.pup.mood+10,0,100);
     pupAddXP(2); tickTodo("p_feed");
+    pupReact("chew",1.6);
     heartsBurst(2); beep(700,.06); toast(S.pup.name+" GOBBLES IT UP!");
     renderMeters(); renderNourish(); return;
   }
@@ -6485,7 +6487,7 @@ function doStay(id){
     CAM.state="stay"; CAM.until=99; CAM.t=0; CAM.fi=0;
     toast(NAME()+", STAY. GOOD DOG.");
   } else {
-    PUP.st="stay";
+    PUP.st="stay"; pupStill();      // sat down where he is, now - and he lets go of the ball (pupAct)
     toast(S.pup.name+", STAY. GOOD PUP.");
   }
   beep(500,.06); setTimeout(()=>beep(500,.06),140);
@@ -6502,8 +6504,8 @@ function pupStageName(l){ return ["PUPPY","JUNIOR","PRIME"][pupStageI(l)]; }
 function pupStageScale(l){ return [0.5,0.82,1][pupStageI(l)]; }
 function pupYoung(){ return PUP_YOUNG[pupStageI()]; }
 // dogBodyF's rule, read off HIS depth and HIS stage
-function pupBodyF(){
-  const t=clamp((rmSc(PUP.z)-rmSc(0))/(rmSc(1)-rmSc(0)),0,1);
+function pupBodyF(z){
+  const t=clamp((rmSc(z===undefined?PUP.z:z)-rmSc(0))/(rmSc(1)-rmSc(0)),0,1);
   const grow=1+(DOG_GROW-1)*clamp((pupStageScale()-0.5)/0.5,0,1);
   return DOG_BODY_MIN*(1+(DOG_DEPTH-1)*t)*grow*CAMZ()*pupYoung();
 }
@@ -6544,19 +6546,105 @@ function pupWanderSpot(){
   }
   return {x:CAM.x<0.5?0.80:0.20, z:0.70};
 }
-// where his mouth is: a little ahead of his centre the way he is facing, at muzzle height
-function pupMouth(){
-  const B=pupBodyFloor(), a=(PUP.oct|0)*Math.PI/4;
-  // heading into the room puts his head further up the floor, and toward you nearer - not on his back
-  const side = PUP.moving ? Math.cos(a) : (PUP.dir>0?1:-1), deep = PUP.moving ? Math.sin(a) : 0;
-  return { dx:side*B*0.42, dz:deep*B*0.30, hz:B*0.62 };
+/* WHICH SPRITE HE IS WEARING - dogSprite, for the pup. The same descriptor (sheet key, frame,
+   flip, foot line), worked out from the same rules pupDraw draws by, so anything that needs to know
+   where a part of him is asks the drawing rather than guessing. */
+function pupSetSprite(pose,fi,dir){
+  const k=DOGIMG[pose]?pose:"idle", frames=DOGIMG[k], art=frames&&frames.__art;
+  if(!art) return null;
+  const f=((fi%frames.length)+frames.length)%frames.length;
+  return { key:"set:"+k, art, img:frames[f], fi:f, flip:dir<0, face:1,
+           lift:(art.lift&&art.lift[f])||0, foot:art.foot, sx:0, sw:art.w, sh:art.h };
+}
+function pupSprite(){
+  const dirReady = DOGDIRIMG.E && DOGDIRIMG.E.complete && DOGDIRIMG.E.naturalWidth;
+  if(PUP.moving && dirReady){
+    const D=DOGDIR_MAP[(((PUP.oct|0)%8)+8)%8], a=DOGDIR[D.k], img=DOGDIRIMG[D.k];
+    const n=a.n, f=(((PUP.walkPh|0)%n)+n)%n, feet=dogDirFeet(D.k);
+    return { key:"dir:"+D.k, art:a, img, fi:f, flip:!!D.f, face:(D.k==="N"||D.k==="S")?0:1, lift:0,
+             foot:(feet&&feet[f])||a.foot, sx:f*a.w, sw:a.w, sh:a.h };
+  }
+  return pupSetSprite(pupPose(), PUP.fi, PUP.dir);
+}
+/* WHERE HIS MOUTH IS. It used to be a guess - "a little ahead of his middle, at 0.62 of his height",
+   with his height converted at the FRONT of the room whatever depth he was at - so the ball he
+   carried home sat in his chest, or inside him where he was drawn over it, and was simply not seen
+   for most of the trip. It is now measured off the frame on screen, exactly as BONES' is (see
+   dogMuzzleOf: the tongue is the mouth), and converted at his own depth. */
+function pupMouthOff(sp,z){
+  if(sp===undefined) sp=pupSprite();
+  if(z===undefined) z=PUP.z;
+  const B=pupBodyF(z)*RMH/rmUnit(z), guess={ dx:(PUP.dir<0?-1:1)*B*0.42, hz:B*0.62 };
+  if(!sp||!sp.art) return guess;
+  const a=sp.art, per=B/a.body;
+  const m=dogMuzzleOf(sp.key, a, sp.img, sp.fi, sp.sx, sp.sw, sp.sh, sp.face, sp.foot, sp.lift);
+  if(!m) return guess;
+  return { dx:(m.mx-a.w/2)*per*(sp.flip?-1:1), hz:(sp.foot-m.my)*per };
+}
+/* THE BALL IN HIS JAWS, TOO - the same carry BONES has (see THE BALL IN HIS JAWS): it rides an
+   offset from his floor spot re-read from the sprite on screen every tick and every draw, the lift
+   off the carpet is an Anime.js tween, and letting go is a fall from his mouth in front of him.
+   Before this the ball appeared in his "mouth" in one frame and reappeared on the carpet beside
+   his tail in another. */
+const PCARRY={ k:1, fdx:0, fhz:0, fdz:0, dx:0, hz:0, dz:0, tw:null };
+function pupCarryPickup(){
+  carryBlend(BALL.x-PUP.x, BALL.hz||0, BALL.z-PUP.z, 190, "outBack(1.4)", PCARRY);
+  pupCarrySync();
+}
+function pupCarrySync(){
+  if(!BALL.pcarried) return;
+  const m=pupMouthOff(), k=PCARRY.k;
+  PCARRY.dx=PCARRY.fdx+(m.dx-PCARRY.fdx)*k;
+  PCARRY.hz=PCARRY.fhz+(m.hz-PCARRY.fhz)*k;
+  PCARRY.dz=PCARRY.fdz*(1-k);
+  BALL.x=clamp(PUP.x+PCARRY.dx,0.02,0.98); BALL.z=clamp(PUP.z+PCARRY.dz,0.04,0.98); BALL.hz=PCARRY.hz;
+  ballSyncY();
 }
 function pupDropBall(){
   if(!BALL.pcarried) return;
-  const m=pupMouth();
-  BALL.pcarried=false;
-  BALL.x=clamp(PUP.x+m.dx,0.03,0.97); BALL.z=clamp(PUP.z+0.03,0.06,0.97); BALL.hz=0;
-  BALL.vx=0; BALL.vz=0; BALL.vh=0; BALL.cool=1.5; ballSyncY();
+  pupCarrySync();
+  if(PCARRY.tw){ PCARRY.tw.pause(); PCARRY.tw=null; } PCARRY.k=1;
+  BALL.pcarried=false; BALL.off=false;
+  BALL.vx=0; BALL.vz=0; BALL.vy=0; BALL.vh=0.25; BALL.cool=1.5;
+  BALL.settle={ z:BALL.z };
+  ballSyncY();
+}
+// ...and his top lip back over it, as BONES' is (HELD, NOT STUCK ON)
+let PUPMASK=null;
+function pupJawOver(ctx,w,h){
+  const sp=pupSprite(), M=PUPMASK;
+  if(!sp||!M||sp.key==="dir:S") return;
+  const bp=ballScreen(), bx=bp.x*w, by=bp.y*h, r=Math.max(3,8*bp.sc)+2;
+  ctx.save();
+  ctx.beginPath();
+  if(sp.key==="dir:N") ctx.rect(bx-r, by-r, 2*r, 2*r);
+  else ctx.rect(bx-r, by-r, 2*r, r*0.85);
+  ctx.clip();
+  if(M.dir) dogDirDraw(ctx,w,h,M.x,M.z,M.oct,M.fi,M.bf,true);
+  else {
+    ctx.imageSmoothingEnabled=false;
+    if(M.flip){ ctx.translate(M.cx*2,0); ctx.scale(-1,1); }
+    ctx.drawImage(M.img, M.x0, M.y0, M.dw, M.dh);
+  }
+  ctx.restore();
+}
+/* MOUTH FIRST, for him as well: he stops with his mouth over the ball, not his middle - which
+   picked it up from between his front paws. */
+function pupApproachX(bx){
+  const reach=0.55*pupBodyF()*RMH/rmUnit(PUP.z);
+  const side = Math.abs(bx-PUP.x)>reach*0.6 ? Math.sign(bx-PUP.x) : (PUP.dir<0?-1:1);
+  return { x:clamp(bx-side*reach, 0.05, 0.95), side };
+}
+/* AT THE BOWL, NOSE IN IT. He used to stand a hand's width behind the bowl and face AWAY from it,
+   lapping at the carpet. He now stands beside it at its own depth (a touch behind, so the bowl's
+   rim paints over his muzzle), facing it, with his measured mouth - in the head-down pose he eats
+   in - over the middle of it. Both from the left: the food bowl's right is the side wall, and a pup
+   eating from there had his back half in the plaster. Between the bowls he stands just behind the
+   water bowl, which paints over his legs, as it should. */
+function pupBowlSpot(k){
+  const p=SPOT[k], side = 1;                             // the way he faces while he is at it
+  const z=p.z-0.008, m=pupMouthOff(pupSetSprite("sniff",0,side), z);
+  return { x:clamp(p.x-m.dx, 0.04, 0.96), z, dir:side };
 }
 // where he comes to when you call him or bring the ball: beside BONES' spot, never on it
 function pupNear(){ return {x:SPOT.near.x-0.14, z:SPOT.near.z-0.02}; }   // SPOT is declared further down
@@ -6582,8 +6670,24 @@ function pupTick(dt){
     PUP.px=PUP.x; PUP.pz=PUP.z;
     PUP.moving=PUP.walkHold>0; }
 }
+/* Stood still NOW: the walk sheet lingers WALK_HOLD after his last step so a stride is not cut
+   short, but a dog who has arrived and changed pose has to be drawn in that pose this frame -
+   picking the ball up while still on the walk-away sheet flew it sideways into the back of his
+   head. Zeroing the step as well means the stride count that runs after this cannot undo it. */
+function pupStill(){ PUP.moving=false; PUP.walkHold=0; PUP.px=PUP.x; PUP.pz=PUP.z; }   // ...and no step left to count
+/* A BONE OR A PAT GETS SEEN TO. Both only ever moved a number. He now stops for them - head down
+   over the bone, or sat for the fuss - but only when he is not busy: a pup mid-fetch, at a bowl,
+   asleep or on a STAY keeps doing that, and the bone or the pat still counts. */
+function pupReact(st,secs){
+  if(!(PUP.st==="idle"||PUP.st==="walk"||PUP.st==="pat"||PUP.st==="chew"||PUP.st==="yip")) return;
+  PUP.st=st; PUP.t=0; PUP.until=secs; PUP.fi=0; pupStill();
+}
 function pupAct(dt){
   const P2=S.pup;
+  /* NO ETERNAL BALL-MOUTH. Told to STAY, or anything else that takes him off the fetch, he lets
+     go of it there and then. It used to stay in his mouth with nothing left that would drop it -
+     for the two minutes of a STAY, and forever after being called away. */
+  if(BALL.pcarried && PUP.st!=="fetchret") pupDropBall();
   if(PUP.st==="stay"){
     if(STAY.pup<=Date.now()){ PUP.st="idle"; PUP.t=0; PUP.until=1; renderDogSel(); }
     return;
@@ -6592,19 +6696,27 @@ function pupAct(dt){
     // the ball has to actually be on the floor and free: chasing one in the air, in a hand, in
     // BONES' mouth or out of the room is a pup running in circles
     if(BALL.carried || BALL.held || BALL.off || BIN.ball){ PUP.st="idle"; PUP.t=0; PUP.until=1; return; }
-    const got=pupGoto(BALL.x,BALL.z,0.50,dt) || Math.hypot(BALL.x-PUP.x,(BALL.z-PUP.z)*1.5)<0.05;
+    const ap=pupApproachX(BALL.x);
+    const got=pupGoto(ap.x,BALL.z,0.50,dt) || Math.hypot(ap.x-PUP.x,(BALL.z-PUP.z)*1.5)<0.02;
     if(got && BALL.hz<0.06){
-      BALL.pcarried=true; BALL.held=false; BALL.vx=0; BALL.vz=0; BALL.vh=0; BALL.off=false; TRICK.live=false;
-      PUP.st="fetchret"; beep(320,.06);
+      PUP.dir=ap.side; pupStill();                     // stood over it, facing it, head down to it
+      BALL.pcarried=true; BALL.held=false; BALL.vx=0; BALL.vz=0; BALL.vh=0; BALL.off=false; BALL.settle=null; TRICK.live=false;
+      pupCarryPickup();
+      PUP.st="fetchret"; PUP.t=0; beep(320,.06);
     }
     if(PUP.t>12){ PUP.st="idle"; PUP.t=0; PUP.until=1; }     // he gives up rather than orbit forever
     return;
   }
   if(PUP.st==="fetchret"){
     const nr=pupNear();
+    // a beat with it in his jaws before he sets off, so the pickup reads as a pickup
+    if(PUP.t<0.25) return;
     if(pupGoto(nr.x,nr.z,0.42,dt)){
-      PUP.dir=1; pupDropBall();
+      // turned to BONES' spot, up on his back legs, and it drops from his mouth in front of him -
+      // measured on that pose, not on the walk he came home in
+      PUP.dir=1; pupStill();
       PUP.st="yip"; PUP.t=0; PUP.until=1.2; PUP.fi=0;
+      pupDropBall();
       heartsBurst(2); beep(900,.06); setTimeout(()=>beep(1050,.07),120);
       pupAddXP(6); tickTodo("p_play");
       toast(S.pup.name+" BRINGS IT BACK! GOOD PUP!");
@@ -6629,10 +6741,14 @@ function pupAct(dt){
     }
     return;
   }
+  if(PUP.st==="chew"||PUP.st==="pat"){
+    if(PUP.t>=PUP.until){ PUP.st="idle"; PUP.t=0; PUP.until=1.2; }
+    return;
+  }
   if(PUP.st==="go"){
     if(pupGoto(PUP.tx,PUP.tz,0.30,dt) || PUP.t>9){
       PUP.st=PUP.next; PUP.t=0; PUP.fi=0;
-      if(PUP.next==="drink"||PUP.next==="eat") PUP.dir=-1;    // side-on at the bowl, as BONES stands
+      if(PUP.next==="drink"||PUP.next==="eat"){ PUP.dir=pupBowlSpot(PUP.next==="drink"?"water":"food").dir; pupStill(); }
       if(PUP.next==="idle") PUP.until=1.5;
     }
     return;
@@ -6651,8 +6767,8 @@ function pupAct(dt){
        but from a little to the left of where HE stands, and never while he is at that bowl: two
        dogs drawn on one spot is one dog with eight legs. He waits his turn. */
     const bonesAt = k => (CAM.state===k+"go"||CAM.state===k) ;
-    if(P2.thirst<48 && BOWL.level>0.05 && !bonesAt("drink")){ PUP.st="go"; PUP.tx=SPOT.water.x-0.045; PUP.tz=SPOT.water.z-0.13; PUP.next="drink"; return; }
-    if(P2.hunger<48 && FBOWL.level>0.05 && !bonesAt("eat")){ PUP.st="go"; PUP.tx=SPOT.food.x-0.045; PUP.tz=SPOT.food.z-0.13; PUP.next="eat"; return; }
+    if(P2.thirst<48 && BOWL.level>0.05 && !bonesAt("drink")){ const b=pupBowlSpot("water"); PUP.st="go"; PUP.tx=b.x; PUP.tz=b.z; PUP.next="drink"; return; }
+    if(P2.hunger<48 && FBOWL.level>0.05 && !bonesAt("eat")){ const b=pupBowlSpot("food"); PUP.st="go"; PUP.tx=b.x; PUP.tz=b.z; PUP.next="eat"; return; }
     // the same bed BONES has: the rug, curled up at one end of it
     if((CLK.h>=22||CLK.h<6) && S.bedTier>0){ PUP.st="go"; PUP.tx=SPOT.bed.x+0.11; PUP.tz=SPOT.bed.z+0.03; PUP.next="nap"; return; }
     if(Math.random()<0.6){ const w=pupWanderSpot(); PUP.st="walk"; PUP.tx=w.x; PUP.tz=w.z; PUP.until=6; }
@@ -6662,7 +6778,7 @@ function pupAct(dt){
 // which posed set he wears standing still - BONES' table, for the handful of things a pup does
 function pupPose(){
   const st=PUP.st;
-  return st==="nap" ? "rest" : (st==="drink"||st==="eat") ? "sniff" : st==="stay" ? "sit"
+  return st==="nap" ? "rest" : (st==="drink"||st==="eat"||st==="chew") ? "sniff" : (st==="stay"||st==="pat") ? "sit"
        : st==="yip" ? "beg" : "idle";
 }
 /* Drawn by the same two routines that draw BONES - dogDirDraw for the walk sheets and the
@@ -6674,9 +6790,11 @@ function pupDraw(ctx,w,h,t){
   rmShadow(ctx,w,h,PUP.x,PUP.z,0.055*pupYoung(),0.32);
   const dirReady = DOGDIRIMG.E && DOGDIRIMG.E.complete && DOGDIRIMG.E.naturalWidth;
   let bw=0, top=fy;
+  PUPMASK=null;
   if(PUP.moving && dirReady && dogDirDraw(ctx,w,h,PUP.x,PUP.z,PUP.oct|0,PUP.walkPh|0,bf)){
     const D=DOGDIR[DOGDIR_MAP[((PUP.oct|0)%8+8)%8].k], sc=bf/D.body*h;
     bw=D.w*sc; top=fy-D.body*sc*1.15;
+    PUPMASK={dir:true, x:PUP.x, z:PUP.z, oct:PUP.oct|0, fi:PUP.walkPh|0, bf};
   } else {
     const frames=DOGIMG[pupPose()]||DOGIMG.idle, art=frames.__art;
     const img=frames[PUP.fi%frames.length];
@@ -6688,7 +6806,17 @@ function pupDraw(ctx,w,h,t){
       ctx.drawImage(img, cx-dw/2, fy-anchor, dw, dh);
       ctx.restore();
       bw=dw; top=fy-anchor;
+      PUPMASK={dir:false, img, flip:PUP.dir<0, cx, x0:cx-dw/2, y0:fy-anchor, dw, dh};
     }
+  }
+  /* THE BONE HE WAS GIVEN. GIVE A BONE used to change a number and burst a heart over a pup who
+     carried on doing whatever he was doing. He now stops, gets his head down, and there is a bone
+     under his mouth that he works at - it shrinks as it goes - until it is gone. */
+  if(PUP.st==="chew"){
+    const m=pupMouthOff(), k=clamp(PUP.t/PUP.until,0,1);
+    const mx=rmX(clamp(PUP.x+m.dx,0,1),PUP.z)*w, my=Math.min(fy-2, (rmY(PUP.z)-m.hz*rmUp(PUP.z))*h+3);
+    const s0=0.75*rmSc(PUP.z)*pupYoung()*(1-k*0.75), gnaw=Math.max(0,Math.sin(PUP.t*18))*0.35;
+    if(k<0.97) drawBoneTreat(ctx, mx, my, s0, PUP.dir<0?0.25:-0.25, gnaw);
   }
   if(bw) PUPBOX={x0:(cx-bw*0.55)/w, x1:(cx+bw*0.55)/w, y0:top/h-0.02, y1:fy/h+0.03};
   if(PUP.st==="nap"){
@@ -6935,6 +7063,18 @@ function dogMuzzleOf(key, art, img, fi, sx, sw, sh, face, foot, lift){
       if(tn>=3){ mx=(tx0+tx1)/2 - face; my=ty0+1; }
     }
   }
+  /* HEAD DOWN. In the pose he eats, drinks and sniffs in, his head hangs below his shoulders - under
+     the band above, which found his SHOULDER and called it his muzzle, so a bone the pup was given
+     was drawn on his back. With his nose to the ground the muzzle is simply the furthest-forward
+     part of him below his back line (paws excepted: the last couple of rows are left out). */
+  if(/:sniff$/.test(key) && face){
+    const ya=Math.max(0,Math.round(foot-L-art.body*0.25)), yb=Math.max(0,Math.round(foot-L-3));
+    let gx=face>0?-1:sw, gy=0, gn=0;
+    for(let yy=ya; yy<yb; yy++) for(let xx=0; xx<sw; xx++) if(A(xx,yy)){
+      if(face>0 ? xx>gx : xx<gx){ gx=xx; gy=yy; gn=1; } else if(xx===gx){ gy+=yy; gn++; }
+    }
+    if(gn){ mx=gx-face*Math.max(2,sw*0.03); my=gy/gn+1; }
+  }
   const out={ mx, my };
   MUZZLE[ck]=out;
   return out;
@@ -7027,13 +7167,15 @@ function dogMouthPt(){
    The one real move - off the carpet and up into his mouth - is tweened with Anime.js from wherever
    the ball was, so it is lifted rather than teleported. Reduce Motion snaps. */
 const CARRY={ k:1, fdx:0, fhz:0, fdz:0, dx:0, hz:0, dz:0, tw:null };
-function carryBlend(fdx,fhz,fdz,ms,ease){
-  CARRY.fdx=fdx; CARRY.fhz=fhz; CARRY.fdz=fdz;
-  if(CARRY.tw){ CARRY.tw.pause(); CARRY.tw=null; }
+// C: whose carry - BONES' (CARRY) unless the pup's (PCARRY) is passed
+function carryBlend(fdx,fhz,fdz,ms,ease,C){
+  C=C||CARRY;
+  C.fdx=fdx; C.fhz=fhz; C.fdz=fdz;
+  if(C.tw){ C.tw.pause(); C.tw=null; }
   const A=(window.anime && !SETTINGS.reduceMotion) ? window.anime : null;
-  if(!A){ CARRY.k=1; return; }
-  CARRY.k=0;
-  CARRY.tw=A.animate(CARRY,{ k:[0,1], duration:ms, ease, onComplete:()=>{ CARRY.tw=null; CARRY.k=1; } });
+  if(!A){ C.k=1; return; }
+  C.k=0;
+  C.tw=A.animate(C,{ k:[0,1], duration:ms, ease, onComplete:()=>{ C.tw=null; C.k=1; } });
 }
 // the moment he takes it: from where it was lying (or flying) up into his mouth
 function carryPickup(){
@@ -7488,8 +7630,7 @@ function camBehavior(dt){
   burstTick(dt);
   const FLOOR=0.795;      // kept: the old glass-space floor line, still read by a few HUD bits
   if(BALL.pcarried){
-    const m=pupMouth();        // in HIS mouth, at his depth - see pupMouth
-    BALL.x = clamp(PUP.x+m.dx,0.02,0.98); BALL.z = clamp(PUP.z+m.dz,0.04,0.98); BALL.hz = m.hz; ballSyncY();
+    pupCarrySync();            // in HIS mouth, measured off his sprite - see pupMouthOff
   } else if(BALL.carried){
     // IN HIS MOUTH, and that now means his mouth: the measured muzzle of the frame on screen,
     // sideways offset and all, rather than his floor centre at a guessed height
@@ -11202,7 +11343,14 @@ function drawCam(t){
      Four slots, so whichever of the three is nearest is always the one painted last. */
   const pupBack = S.pup.owned && PUP.z < (CAM.z||0.6), pupBehindBowls = S.pup.owned && PUP.z < SPOT.food.z+0.02;
   let pupDone = !S.pup.owned;
-  if(!pupDone && pupBack && !bowlsFront && pupBehindBowls){ pupDraw(ctx,w,h,t); pupDone=true; }
+  /* ...AND HIS BALL GOES IN WITH HIM. A ball in the pup's mouth was painted in the ball's own slot,
+     before him, so for the whole trip home he was drawn straight over it. It is now painted right
+     after him, whichever of the four slots he is in, then his top lip goes back over it. */
+  function pupNow(){
+    pupDraw(ctx,w,h,t);
+    if(BALL.pcarried){ pupCarrySync(); drawBallNow(); pupJawOver(ctx,w,h); }
+  }
+  if(!pupDone && pupBack && !bowlsFront && pupBehindBowls){ pupNow(); pupDone=true; }
   if(!bowlsFront) drawRoomFurniture(ctx,w,h,t,gy,bwlX,bwlY,fbX,fbY,bwlW,bwlH,bw2,bh2);
   if(S.hoopOwned){
     const hx0=HOOP.x0*w, hx1=HOOP.x1*w, hy=HOOP.y*h;
@@ -11286,7 +11434,7 @@ function drawCam(t){
      and painter's order says so. In your HAND it is the thing you are aiming, and you pull it to
      exactly the strip of carpet the bed sits on - so a held ball and its band jump the queue and
      go over everything, which is the only way the gesture stays visible while you make it. */
-  const drawBallNow=()=>{
+  function drawBallNow(){
   if(!BALL.off && S.ballOwned && BIN.ball!=="in"){
     /* THE BALL, WITH A DEPTH. Three cues at once, which is what sells it: it moves up the glass
        as it goes back, it gets smaller, and its shadow stays behind on the floor and shrinks with
@@ -11343,7 +11491,7 @@ function drawCam(t){
   const binFront = BIN.z > CAM.z+0.005;
   const binEarly = !binFront && (BIN.z <= BALL.z+0.005 || !!BIN.ball || BALL.held || BALL.carried || BALL.off);
   if(binEarly) drawBin(ctx,w,h,t);
-  if(!BALL.held && !BALL.carried) drawBallNow();
+  if(!BALL.held && !BALL.carried && !BALL.pcarried) drawBallNow();
   if(!binFront && !binEarly) drawBin(ctx,w,h,t);
   // the moment of contact: two rings thrown off his mouth
   for(const f of CAMFX){
@@ -11404,7 +11552,7 @@ function drawCam(t){
     rmShadow(ctx,w,h,ROBOT.x,ROBOT_Z,0.05,0.28);
     drawRobot(ctx,w,h,rmY(ROBOT_Z)*h,t);
   }
-  if(!pupDone && pupBack){ pupDraw(ctx,w,h,t); pupDone=true; }
+  if(!pupDone && pupBack){ pupNow(); pupDone=true; }
   /* HE STANDS ON THE FLOOR PLANE. Position and size both come out of his depth, so walking toward
      you makes him bigger and walking to the back wall smaller, with no separate rule for either. */
   let dx=rmX(CAM.x,CAM.z)*w;
@@ -11460,10 +11608,10 @@ function drawCam(t){
     ctx.restore();
     DOGMASK={dir:false, img, flip, cx:dx, x0:dx-dw/2, y0:rmY(CAM.z)*h-anchor+bob-lz+kDrop, dw, dh};
   }
-  if(!pupDone && (!bowlsFront || pupBehindBowls)){ pupDraw(ctx,w,h,t); pupDone=true; }
+  if(!pupDone && (!bowlsFront || pupBehindBowls)){ pupNow(); pupDone=true; }
   if(binFront) drawBin(ctx,w,h,t);
   if(bowlsFront) drawRoomFurniture(ctx,w,h,t,gy,bwlX,bwlY,fbX,fbY,bwlW,bwlH,bw2,bh2);
-  if(!pupDone) pupDraw(ctx,w,h,t);
+  if(!pupDone) pupNow();
   if(BALL.carried) carrySync();                  // this frame's jaws, not last tick's
   if(BALL.held || BALL.carried) drawBallNow();   // ...over the room rather than behind it
   if(BALL.carried) carryJawOver(ctx,w,h);        // ...and back under his top lip - see HELD, NOT STUCK ON
@@ -13481,7 +13629,9 @@ $("#bCall").onclick=()=>{
   if(R.active||OUTING.active) return toast("BONES ISN'T HOME",1);
   if(S.pup.owned && S.sel==="pup"){
     STAY.pup=0;
-    PUP.st="go"; PUP.tx=pupNear().x; PUP.tz=pupNear().z; PUP.next="idle"; PUP.until=99; PUP.t=0;
+    // called with the ball in his mouth, he brings it: that is the same walk, and it ends in a drop
+    if(BALL.pcarried){ PUP.st="fetchret"; PUP.t=1; }
+    else { PUP.st="go"; PUP.tx=pupNear().x; PUP.tz=pupNear().z; PUP.next="idle"; PUP.until=99; PUP.t=0; }
     heartsBurst(1); beep(880,.06); setTimeout(()=>beep(880,.06),140);
     toast(S.pup.name+" COMES RUNNING!");
     return;
