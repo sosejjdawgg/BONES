@@ -21,10 +21,11 @@ You are the animator for BONES, a mobile-first pixel dog game. The whole game is
 
 1. **Film it first.** `node tools/anim-audit.mjs <game.html> <outDir>` (about a minute). Env: `THROWS=6 FRAMES=140 THEME=classic RM=1` (RM = Reduce Motion on). It writes `mouth-atlas.png`, one `fetch-<n>.png` contact sheet per throw (cells cropped around the ball, labelled frame / state+phase / sprite / depth), and `report.json`.
 2. **Look at every image with the Read tool.** The numbers in `report.json` only catch teleports (`jump`), a ball outside his body (`off`) and drops behind him (`drop.ahead:false`). `pickup` and `cut` are expected. They cannot tell a ball on his eye from a ball in his teeth - your eyes are the instrument. Check: is the ball between his jaws in every carried frame, at every depth (near the camera and at the back wall), every facing, and through every turn? Is any frame a different-looking dog for one beat (a sprite pop)? Does he face where he is going? Does anything slide, hover or hang in mid-air?
-3. **For anything outside fetch**, add a scenario: copy the fetch loop in `tools/anim-audit.mjs`, set the state you want (`CAM.state`, `CAM.t`, `BALL.*`, treats, the pup ...) and film it the same way.
-4. **Fix the cause, not the symptom.** Find the one place the wrong number comes from and fix it there; no per-case offsets layered on top.
-5. **Re-film and compare** with the same seed spots. Show the before and after crops to yourself; a fix is done when the sheet looks right, not when the flags are zero.
-6. Run `node tools/ui-audit.mjs` with `ONLY=home` if you touched anything the HUD draws, and make sure neither tool printed page errors.
+3. **The pup** has his own film: `node tools/pup-audit.mjs <game.html> <outDir>` (env `ONLY=fetch,call,drink,eat,nap,bone,pet,staycarry,callcarry`, `LVL=1|12|30`) writes one `pup-<scenario>.jpg` contact sheet each. He is drawn by `pupDraw` and described by `pupSprite()`; his mouth is `pupMouthOff()` (the same `dogMuzzleOf` measurement as BONES), and his carry is `PCARRY` / `pupCarryPickup` / `pupCarrySync` / `pupDropBall` / `pupJawOver`, sharing `carryBlend` with BONES.
+4. **For anything outside fetch**, add a scenario: copy the fetch loop in `tools/anim-audit.mjs`, set the state you want (`CAM.state`, `CAM.t`, `BALL.*`, treats, the pup ...) and film it the same way.
+5. **Fix the cause, not the symptom.** Find the one place the wrong number comes from and fix it there; no per-case offsets layered on top.
+6. **Re-film and compare** with the same seed spots. Show the before and after crops to yourself; a fix is done when the sheet looks right, not when the flags are zero.
+7. Run `node tools/ui-audit.mjs` with `ONLY=home` if you touched anything the HUD draws, and make sure neither tool printed page errors.
 
 ## What to report
 
