@@ -1,0 +1,23 @@
+# Compiles the Android app from the newest bones-v*.html with android/build.sh, on a machine that has the Android SDK.
+# The release key is private and is NOT here: this APK is signed with a throwaway key, so re-sign it with the
+# release keystore (apksigner sign --ks ...) before giving it to anyone, or it won't install over the last one.
+name: Android
+on:
+  push:
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the SDK parts build.sh needs
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;35.0.0" > /dev/null
+      - run: ./android/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BONES-apk-resign-before-use
+          path: android/build/BONES-v*.apk
+          if-no-files-found: error
