@@ -247,6 +247,12 @@ body.reduce-motion #pkTicker{transition:opacity .18s ease;transform:none}
 #r3open{position:absolute;right:6px;top:25px;z-index:3;min-width:44px;height:32px;padding:0 6px;font-size:8px;letter-spacing:1px;background:rgba(0,0,0,.72);color:#fff;border:2px solid #fff;box-shadow:none;border-radius:0;font-family:'Press Start 2P',monospace;display:none}
 #r3open.show{display:block}
 #r3open:active{background:#fff;color:#000}
+/* CHANGE POSITION: in and out of the room from the deck. The bar along its foot fills while it is held */
+#bView{position:relative;overflow:hidden;width:100%;min-height:52px;flex:none;padding:9px 6px;font-size:9px;line-height:1.7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#bView span{pointer-events:none}
+#bViewSub{font-size:7px;letter-spacing:.5px;opacity:.7}
+#bView::after,#r3open::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:100%;background:currentColor;transform:scaleX(0);transform-origin:left;pointer-events:none}
+#bView.holding::after,#r3open.holding::after{transform:scaleX(1);transition:transform .65s linear}
 /* the header rides over the full-height view too */
 #cam.r3full #camhead{z-index:47}
 body.reduce-motion #r3ui,body.reduce-motion #r3hint{transition:none}
@@ -1706,7 +1712,7 @@ html[data-theme="pocket"] #shopWallet{border-color:var(--ink)!important}
       <div id="r3">
         <canvas id="r3cv"></canvas><canvas id="r3hud"></canvas>
         <div id="r3hint"></div>
-        <div id="r3ui"><button id="r3back">&#10005; BACK</button><button id="r3home">ROOM</button><button id="r3dog">BONES</button><button id="r3full">FULL</button></div>
+        <div id="r3ui"><button id="r3back">&#10003; KEEP</button><button id="r3home">ROOM</button><button id="r3dog">BONES</button><button id="r3full">FULL</button></div>
       </div>
       <div id="camActions">
         <button id="rSnack" class="hidden">&#129460; BONE £3</button>
@@ -1738,13 +1744,14 @@ html[data-theme="pocket"] #shopWallet{border-color:var(--ink)!important}
             <button id="bGoOut" class="mg">&#9654;<br>GO<br>OUT</button>
             <button id="bFetch" class="mg">&#9679;<br>PLAY<br>FETCH</button>
           </div>
+          <button id="bView" aria-describedby="bViewSub"><span id="bViewT">CHANGE POSITION</span><span id="bViewSub">LOOK AROUND IN 3D</span></button>
           <div class="sect hidden" id="dogSelSect">YOUR DOGS</div>
           <div id="dogSel" class="hidden"></div>
           <div id="toastGap"></div>
         </div>
         <div id="footer">
           <span id="bests">BEST &#8212;</span>
-          <span id="devToggle">v0.428a</span>
+          <span id="devToggle">v0.429a</span>
         </div>
       </div>
 
@@ -15724,6 +15731,32 @@ function rmShadow(ctx,w,h,x,z,r,a){
   ctx.fill(); ctx.restore();
 }
 
+// the bar along the foot of the DOGCAM: drawn on the flat picture, and over the 3D one while its camera is parked
+function xpBarDraw(ctx,w,h,t){
+  const frac = (XPANIM.pauseT>0||XPANIM.ready) ? 1 : XPANIM.frac;
+  const showPup = S.pup.owned && S.sel==="pup" && !XPANIM.ready && XPANIM.pauseT<=0;
+  const pupNeed=15+S.pup.lvl*6, pupFrac=clamp((S.pup.xp||0)/pupNeed,0,1);
+  const barFrac = showPup ? pupFrac : frac;
+  const xbX=8, xbW=w-16, xbY=h-20, xbH=12;
+  /* IT ONLY MOVES WHEN SOMETHING IS ACTUALLY WAITING. The third case here used to be
+     `frac>0.8 ? 0.6+0.4*Math.sin(t*8) : 1` — a permanent breathe across the top fifth of every
+     level, which at level 30 is several hundred XP of a bar pulsing at the player with nothing
+     to tap and nothing to collect. Worse, it read off `frac` (BONES' own progress) even while the
+     bar on screen was the PUP's. The celebration beat and a banked level waiting on the tap are
+     the only two things worth animating; the resting bar is just a bar. */
+  ctx.globalAlpha = XPANIM.pauseT>0 ? (Math.floor(t*14)%2?1:0.35) : XPANIM.ready ? (0.65+0.35*Math.sin(t*6)) : 1;
+  ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.strokeRect(xbX,xbY,xbW,xbH);
+  ctx.fillStyle="#fff"; ctx.fillRect(xbX+2,xbY+2,(xbW-4)*barFrac,xbH-4);
+  ctx.globalAlpha=1;
+  ctx.font="7px 'Press Start 2P',monospace"; ctx.textAlign="left";
+  const dl=Math.min(XPANIM.lvl,S.lvl);
+  ctx.fillText(showPup ? S.pup.name+" \u2014 "+pupStageName()+" LV."+S.pup.lvl : NAME()+" \u2014 "+stageName(dl)+" LV."+dl, xbX, xbY-5);
+  ctx.textAlign="right";
+  if(XPANIM.ready){ ctx.fillStyle=Math.floor(t*3)%2?"#fff":"#f22"; ctx.fillText("TAP \u25B2 LEVEL UP!", xbX+xbW, xbY-5); ctx.fillStyle="#fff"; }
+  else if(!showPup && XPANIM.pauseT<=0 && (S.pts||0)>0) xpRemindDraw(ctx,t,xbX,xbY,xbW,xbH);
+  else ctx.fillText("XP", xbX+xbW, xbY-5);
+  ctx.textAlign="left";
+}
 function drawCam(t){
   const [ctx,w,h]=fit($("#dogcv"));
   RMW=w; RMH=h;                    // the projection's idea of the canvas, refreshed once a frame
@@ -16168,29 +16201,7 @@ function drawCam(t){
       beep(880,.06);
     }
   }
-  const frac = (XPANIM.pauseT>0||XPANIM.ready) ? 1 : XPANIM.frac;
-  const showPup = S.pup.owned && S.sel==="pup" && !XPANIM.ready && XPANIM.pauseT<=0;
-  const pupNeed=15+S.pup.lvl*6, pupFrac=clamp((S.pup.xp||0)/pupNeed,0,1);
-  const barFrac = showPup ? pupFrac : frac;
-  const xbX=8, xbW=w-16, xbY=h-20, xbH=12;
-  /* IT ONLY MOVES WHEN SOMETHING IS ACTUALLY WAITING. The third case here used to be
-     `frac>0.8 ? 0.6+0.4*Math.sin(t*8) : 1` — a permanent breathe across the top fifth of every
-     level, which at level 30 is several hundred XP of a bar pulsing at the player with nothing
-     to tap and nothing to collect. Worse, it read off `frac` (BONES' own progress) even while the
-     bar on screen was the PUP's. The celebration beat and a banked level waiting on the tap are
-     the only two things worth animating; the resting bar is just a bar. */
-  ctx.globalAlpha = XPANIM.pauseT>0 ? (Math.floor(t*14)%2?1:0.35) : XPANIM.ready ? (0.65+0.35*Math.sin(t*6)) : 1;
-  ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.strokeRect(xbX,xbY,xbW,xbH);
-  ctx.fillStyle="#fff"; ctx.fillRect(xbX+2,xbY+2,(xbW-4)*barFrac,xbH-4);
-  ctx.globalAlpha=1;
-  ctx.font="7px 'Press Start 2P',monospace"; ctx.textAlign="left";
-  const dl=Math.min(XPANIM.lvl,S.lvl);
-  ctx.fillText(showPup ? S.pup.name+" \u2014 "+pupStageName()+" LV."+S.pup.lvl : NAME()+" \u2014 "+stageName(dl)+" LV."+dl, xbX, xbY-5);
-  ctx.textAlign="right";
-  if(XPANIM.ready){ ctx.fillStyle=Math.floor(t*3)%2?"#fff":"#f22"; ctx.fillText("TAP \u25B2 LEVEL UP!", xbX+xbW, xbY-5); ctx.fillStyle="#fff"; }
-  else if(!showPup && XPANIM.pauseT<=0 && (S.pts||0)>0) xpRemindDraw(ctx,t,xbX,xbY,xbW,xbH);
-  else ctx.fillText("XP", xbX+xbW, xbY-5);
-  ctx.textAlign="left";
+  xpBarDraw(ctx,w,h,t);
   // floating +XP
   ctx.font="8px 'Press Start 2P',monospace";
   for(const f of XPF){
@@ -19260,7 +19271,7 @@ const ROOM3D=(()=>{
     // ---- soft contact shadows
     const blob=canvasTex(64,64,(x)=>{ const g=x.createRadialGradient(32,32,2,32,32,31); g.addColorStop(0,"rgba(0,0,0,1)"); g.addColorStop(0.55,"rgba(0,0,0,.6)"); g.addColorStop(1,"rgba(0,0,0,0)"); x.fillStyle=g; x.fillRect(0,0,64,64); }); blob.magFilter=T.LinearFilter;
     G.blob=(k,n)=>{ const m=mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({map:blob,transparent:true,opacity:k,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),scene); m.rotation.x=-PI/2; m.renderOrder=2; return m; };
-    G.sh={dog:G.blob(0.62),pup:G.blob(0.55),ball:G.blob(0.55),bot:G.blob(0.5),bin:G.blob(0.55),water:G.blob(0.55),food:G.blob(0.55)};
+    G.sh={dog:G.blob(0.62),pup:G.blob(0.55),ball:G.blob(0.55),bot:G.blob(0.5),bin:G.blob(0.55),water:G.blob(0.55),food:G.blob(0.55)}; G.paw={dog:[0,0,0,0].map(()=>G.blob(0.8)),pup:[0,0,0,0].map(()=>G.blob(0.7))};
     // ---- on their hooks on the left-hand wall: the sponge and the brush
     const hang=(fx,fy)=>{ const z=rmZof2(0.5-fx), y=(rmY(z)-fy)*h/rmUnit(z); return {z,y}; };
     const at=(q,grp)=>{ grp.position.set(-(wz(q.z,1)),q.y,0.022); G.on.left.add(grp); const hk=box(0.004,0.03,0.004,G.white,grp,0,0.032,-0.012); hitBall(0.05,grp.userData.hit,grp,0,0,0); };
@@ -19341,21 +19352,21 @@ const ROOM3D=(()=>{
     for(let s=0;s<2;s++) for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const a=s*n+y*(w+1)+x; idx.push(a,a+w+1,a+1,a+1,a+w+1,a+w+2); }
     const g=new T.BufferGeometry(); g.setAttribute("position",new T.BufferAttribute(p,3)); g.setIndex(idx); geoCache.set(k,g); return g;
   }
-  const RELIEF_V=`uniform sampler2D tex; uniform vec2 cell; uniform vec2 org; uniform float px; uniform float deep; varying vec2 vT; varying float vS; varying vec3 vW;
+  const RELIEF_V=`uniform sampler2D tex; uniform vec2 cell; uniform vec2 org; uniform vec3 lay; uniform float px; uniform float deep; varying vec2 vT; varying float vS; varying vec3 vW;
     float hAt(ivec2 p){ if(p.x<0||p.y<0||p.x>=int(cell.x)||p.y>=int(cell.y)) return 0.; return texelFetch(tex,p,0).a*${HMAX}.; }
     void main(){ ivec2 c=ivec2(position.xy); vT=position.xy; vS=position.z;
       float h=(hAt(c)+hAt(c-ivec2(1,0))+hAt(c-ivec2(0,1))+hAt(c-ivec2(1,1)))*.25;
-      vec4 w=modelMatrix*vec4((position.x-org.x)*px,(org.y-position.y)*px,position.z*h*deep*px,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
+      float dx=(position.x-org.x)*px; vec4 w=modelMatrix*vec4(dx,(org.y-position.y)*px+lay.x*dx+lay.y*dx,position.z*h*deep*px+lay.z*dx,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
   const RELIEF_CUT=`uniform sampler2D tex; uniform vec2 cell; uniform float fade; varying vec2 vT; varying float vS; varying vec3 vW;
     float hf(vec2 p){ if(p.x<0.||p.y<0.||p.x>=cell.x||p.y>=cell.y) return 0.; return texelFetch(tex,ivec2(p),0).a*${HMAX}.; }
     float dz(vec2 p){ return fract(sin(dot(floor(p),vec2(12.9898,78.233)))*43758.5453); }`;
   function reliefMat(u){ return new T.ShaderMaterial({side:T.DoubleSide,uniforms:u,vertexShader:RELIEF_V,fragmentShader:RELIEF_CUT+`
-    uniform vec3 amb,sunC,lampC,sunD,lampP; uniform float deep,rim; uniform mat3 nrm;
+    uniform vec3 amb,sunC,lampC,sunD,lampP,lay; uniform float deep,rim; uniform mat3 nrm;
     float st(float v){ return floor(v*5.+.5)/5.; }
     void main(){ vec2 p=floor(vT); vec4 t=texelFetch(tex,ivec2(clamp(p,vec2(0.),cell-1.)),0); if(t.a<.002) discard;
       float d=dz(p); if(fade>=0. ? d>=fade : d<-fade) discard;
       vec2 g=vec2(hf(p+vec2(2.,0.))-hf(p-vec2(2.,0.)),hf(p+vec2(0.,2.))-hf(p-vec2(0.,2.)))*.25*deep;
-      vec3 n=normalize(nrm*vec3(-g.x,g.y,vS)), e=normalize(cameraPosition-vW), l=normalize(lampP-vW);
+      vec3 n=normalize(nrm*vec3(-g.x-vS*lay.z*.6,g.y,vS)), e=normalize(cameraPosition-vW), l=normalize(lampP-vW);
       vec3 c=t.rgb*amb; float body=.35+dot(t.rgb,vec3(.8));
       float s=max(0.,dot(n,sunD)), k=max(0.,dot(n,l)), fr=pow(1.-max(0.,dot(n,e)),2.5);
       c+=sunC*(t.rgb*st(s)*.55+body*.07*st(pow(max(0.,dot(n,normalize(sunD+e))),10.))+rim*.16*st(fr*(.35+s)));
@@ -19364,7 +19375,7 @@ const ROOM3D=(()=>{
       gl_FragColor=vec4(c,0.); }`}); }     // alpha 0 is how GRAIN knows him from the room
   const LIT={amb:{value:new T.Vector3(1,1,1)},sunC:{value:new T.Vector3()},lampC:{value:new T.Vector3()},sunD:{value:new T.Vector3(0,1,0)},lampP:{value:new T.Vector3(0,1,0)}};
   function mkRelief(){
-    const u=Object.assign({tex:{value:null},cell:{value:new T.Vector2(1,1)},org:{value:new T.Vector2()},px:{value:1},deep:{value:1},fade:{value:1},rim:{value:1},nrm:{value:new Float32Array(9)}},LIT);
+    const u=Object.assign({tex:{value:null},cell:{value:new T.Vector2(1,1)},org:{value:new T.Vector2()},lay:{value:new T.Vector3()},px:{value:1},deep:{value:1},fade:{value:1},rim:{value:1},nrm:{value:new Float32Array(9)}},LIT);
     const m=new T.Mesh(reliefGeo(8,8),reliefMat(u)); m.frustumCulled=false; m.castShadow=true; m.visible=false;
     m.customDepthMaterial=new T.ShaderMaterial({side:T.DoubleSide,uniforms:u,vertexShader:RELIEF_V,fragmentShader:RELIEF_CUT+"void main(){ vec2 p=clamp(floor(vT),vec2(0.),cell-1.); if(texelFetch(tex,ivec2(p),0).a<.002 || fade<0.) discard; gl_FragColor=vec4(1.); }"});
     m.material.shadowSide=T.DoubleSide; scene.add(m); return {m,u};
@@ -19372,12 +19383,53 @@ const ROOM3D=(()=>{
   function buildActors(){
     G.act={}; for(const k of ["dog","pup","bot"]) G.act[k]={a:mkRelief(),b:mkRelief(),id:"",mix:1,k:null,side:1};
   }
+  /* WHERE THE FLOOR IS IN THE DRAWING. The walk sheets were drawn from above, so a dog going away
+     from you is drawn climbing the paper: on the NE sheet his front paws are twenty-odd pixels higher
+     than his back ones. On the flat glass that is right, because further up the glass IS further up
+     the room. Stood upright in a real room it is a dog walking up a staircase nobody can see.
+     So the line his paws walk on is measured off each sheet (lowest hind paw to lowest front paw,
+     the middle value of all its frames) and then laid down: the slope comes out of his height and goes
+     into the room as depth, which is what it was a drawing of. `s` is that slope, `base` the row
+     his planted paws meet at his middle, frame by frame, and `paws` where each of them is. */
+  const grounds=new Map();
+  function groundOf(key,img,w,h,n,ax,sloped){
+    const id=idOf(img)+":"+key; let g=grounds.get(id); if(g) return g;
+    const px=sheetPixels(img), low=[], cut=Math.round(w*0.55), sl=[];
+    for(let f=0;f<n;f++){ const L=new Float32Array(w).fill(-1);
+      for(let x=0;x<w;x++) for(let y=h-1;y>=0;y--) if(px.d[(y*px.w+f*w+x)*4+3]>=70){ L[x]=y+1; break; }
+      low.push(L);
+      if(sloped){ let a=0,b=cut; for(let x=0;x<w;x++) if(x<cut){ if(L[x]>L[a]) a=x; } else if(L[x]>L[b]) b=x; sl.push((L[b]-L[a])/Math.max(1,b-a)); } }
+    const s=sloped?sl.sort((a,b)=>a-b)[n>>1]:0;
+    g={s,base:[],paws:[]};
+    for(const L of low){ let m=-1e9; for(let x=0;x<w;x++) if(L[x]>=0) m=Math.max(m,L[x]-s*(x+0.5-ax)); g.base.push(m);
+      const o=[]; let a=-1; for(let x=0;x<=w;x++){ const on=x<w&&L[x]>=0&&L[x]-s*(x+0.5-ax)>m-3.5; if(on&&a<0) a=x; if(!on&&a>=0){ if(x-a>2) o.push([a,x]); a=-1; } }
+      g.paws.push(o); }
+    grounds.set(id,g); return g;
+  }
+  const LIE={E:0,SE:0.85,S:0,N:0};             // how far the front of him comes out at you, for every step along him
+
+  /* PAWS OUT OF THE BOWLS. On the glass he passes behind or in front of a bowl and nobody can say how
+     close. In a room you can: he strolls through the water with his feet in mid-air over it. So when he
+     is only passing, he gives the bowls a body's width - whichever side is nearer, eased in and out.
+     Going for a drink or a meal he is let right up to it, because that is the point. */
+  const GIVE={};
+  function aside(name,p,oct,body,dt,off){
+    const g=GIVE[name]||(GIVE[name]={v:new T.Vector2(),s:0}), an=oct*PI/4, ax=Math.cos(an), az=Math.sin(an); let need=[0,0];
+    if(!off) for(const k of ["water","food"]){ const q=G.bowl[k].g.position, dx=q.x-p.x, dz=q.z-p.z, r=G.bowl[k].r+body*0.17, over=Math.max(0,Math.abs(dx*ax+dz*az)-body*0.52);
+      if(over>=r) continue; const w=Math.sqrt(r*r-over*over), side=dz*ax-dx*az; need=[Math.max(need[0],w+side),Math.max(need[1],w-side)]; }
+    // need[0]: how far to go to his right hand of the bowls, need[1]: to his left
+    const ok=n=>Math.abs(p.x-az*n)<0.5-body*0.17&&Math.abs(p.z+ax*n)<0.5-body*0.17, c0=need[0]>0&&ok(need[0])?need[0]:1e9, c1=need[1]>0&&ok(-need[1])?need[1]:1e9;
+    let n=0; if(need[0]>0&&need[1]>0&&Math.min(c0,c1)<body*1.2){ if(!g.s) g.s=c0<=c1?1:-1; if((g.s>0?c0:c1)>1e8) g.s=-g.s; n=g.s>0?c0:-c1; } else g.s=0;
+    const e=1-Math.exp(-dt*7); g.v.x+=(-az*n-g.v.x)*e; g.v.y+=(ax*n-g.v.y)*e; p.x+=g.v.x*R.m; p.z+=g.v.y*R.m; return p;
+  }
+
   /* WHICH DRAWING, FROM WHERE YOU ARE STANDING. `oct` is which way he faces on the flat glass (0 east,
      clockwise). Walk a quarter of the way round him and he has turned a quarter turn on the glass,
      so his octant and yours simply add. What is left over - up to half a sheet's worth either way -
      is given to the relief, which is what fills the gaps between eight drawings.
      Sitting, eating and sleeping were only ever drawn side-on. Those lean with you as far as the
      relief can carry them and then turn over, rather than swivel to follow you like a sticker. */
+  const swing=r=>1.02*Math.tanh(r/1.05);        // a side-on drawing turned right end-on looks like a dog climbing stairs, so it is never let go quite that far
   function r3Cell(A,sp,oct,az){
     const rel=oct+(90-az)/45, mod=v=>((v%8)+8)%8, wrap=v=>{ v=mod(v); return v>=4?v-8:v; };
     const isDir=sp.key.startsWith("dir:"), isRun=sp.key.startsWith("run:"), stand=sp.key==="set:idle";
@@ -19385,15 +19437,18 @@ const ROOM3D=(()=>{
       let k=Math.round(rel);
       if(A.k!==null && Math.abs(wrap(rel-A.k))<0.57) k=rel-wrap(rel-A.k);        // a little stick, so he does not chatter on a seam
       k=Math.round(k); A.k=mod(k);
-      const kk=mod(k), r=rel-k, D=DOGDIR_MAP[kk];
-      if(stand && kk%4===0) return Object.assign({},sp,{flip:kk===4,r,view:"s"+kk,ax:sp.sw/2,fat:1});
+      let kk=mod(k), r=rel-k;
+      // walking away at a slant: that sheet was drawn rearing up the paper, so the side-on one is swung round instead
+      if(kk===5||kk===7){ const e=kk===5?4:0; if(!stand){ r=swing(wrap(rel-e)); kk=e; } }
+      const D=DOGDIR_MAP[kk];
+      if(stand && kk%4!==2){ const e=(kk<2||kk>6)?0:4; return Object.assign({},sp,{flip:e===4,r:swing(wrap(rel-e)),view:"s"+e,ax:sp.sw/2,fat:1.25}); }
       if(isRun){ const M=PKDIR_MAP[kk], a=PKDIRS[M.k], img=PKDIRIMG[M.k], n=a.n||DOGRUN_N, f=sp.fi%n;
         if(img&&img.complete&&img.naturalWidth){ const rows=sheetRows("run"+M.k,img,a.w,a.h,n), foot=rows?rows.low[f]:a.h;
-          return {key:"run:"+M.k,art:{w:a.w,h:a.h,n,foot,body:dogRunBody()/(a.sc||1)},img,fi:f,flip:!!M.f,face:(M.k==="N"||M.k==="S")?0:1,lift:0,foot,sx:f*a.w,sw:a.w,sh:a.h,r,view:"r"+kk,ax:(a.ax||0.5)*a.w,fat:(kk%4===2)?1.7:1}; } }
+          return {key:"run:"+M.k,art:{w:a.w,h:a.h,n,foot,body:dogRunBody()/(a.sc||1)},img,fi:f,flip:!!M.f,face:(M.k==="N"||M.k==="S")?0:1,lift:0,foot,sx:f*a.w,sw:a.w,sh:a.h,r,view:"r"+kk,ax:(a.ax||0.5)*a.w,lie:LIE[M.k],gr:groundOf("run"+M.k,img,a.w,a.h,n,(a.ax||0.5)*a.w,M.k==="E"||M.k==="SE"),gf:f,fat:(kk%4===2)?1.7:1}; } }
       const a=DOGDIR[D.k], img=DOGDIRIMG[D.k];
       if(a&&img&&img.complete&&img.naturalWidth){
         const f=stand?({SE:6,NE:4,S:8,N:4}[D.k]||0):sp.fi%a.n, ft=dogDirFeet(D.k), foot=(ft&&ft[f])||a.foot;   // stood still: the frame of each sheet with his paws most nearly square
-        return {key:"dir:"+D.k,art:a,img,fi:f,flip:!!D.f,face:(D.k==="N"||D.k==="S")?0:1,lift:0,foot,sx:f*a.w,sw:a.w,sh:a.h,r,view:"d"+kk,ax:a.w/2,fat:(kk%4===2)?1.7:(kk%2?1.25:1)};
+        return {key:"dir:"+D.k,art:a,img,fi:f,flip:!!D.f,face:(D.k==="N"||D.k==="S")?0:1,lift:0,foot,sx:f*a.w,sw:a.w,sh:a.h,r,view:"d"+kk,ax:a.w/2,lie:LIE[D.k],gr:groundOf("dir"+D.k,img,a.w,a.h,a.n,a.w/2,D.k==="E"||D.k==="SE"),gf:f,fat:(kk%4===2)?1.7:(kk%2?1.25:1)};
       }
     }
     A.k=null;
@@ -19411,10 +19466,12 @@ const ROOM3D=(()=>{
   }
   function bodyAt(bodyF,z){ const q=lerp(z,0.5,R.m); return bodyF*(1+(DOG_DEPTH-1)*q)/(1+(DOG_DEPTH-1)*z)*RMH/rmUnit(q); }
   const tmpM=new T.Matrix4(), tmpV=new T.Vector3();
+  const footRow=c=>c.gr?lerp(c.foot,c.gr.base[c.gf],R.m):c.foot;
   function put(rel,c,pos,az,tilt,px,fade,alphaDepth){
     const {m,u}=rel; m.visible=true; m.geometry=reliefGeo(c.sw,c.sh);
-    u.tex.value=r3Tex(c); u.cell.value.set(c.sw,c.sh); u.org.value.set(c.ax,c.foot); u.px.value=px; u.deep.value=alphaDepth*c.fat; u.fade.value=fade;
+    u.tex.value=r3Tex(c); u.cell.value.set(c.sw,c.sh); u.org.value.set(c.ax,footRow(c)); u.px.value=px; u.deep.value=alphaDepth*c.fat; u.fade.value=fade;
     m.position.copy(pos); m.rotation.order="YXZ"; m.rotation.set(-tilt,PI/2-az*PI/180,0); m.scale.set(c.flip?-1:1,1,1); m.updateMatrixWorld();
+    const L=(c.lie||0)*R.m; u.lay.value.set(c.gr?c.gr.s*R.m:0,-Math.sin(tilt)*L,Math.cos(tilt)*L);      // depth runs along the floor, however far back he is leaning
     const e=m.matrixWorld.elements; u.nrm.value.set([e[0],e[1],e[2],e[4],e[5],e[6],e[8],e[9],e[10]]);
   }
   function actor(name,sp,oct,pos,bodyW,dt){
@@ -19422,7 +19479,7 @@ const ROOM3D=(()=>{
     const dx=cam.position.x-pos.x, dz=cam.position.z-pos.z, dy=cam.position.y-pos.y;
     let az=Math.atan2(dz,dx)*180/PI, d=((az-90+540)%360)-180; az=90+d*R.m;       // flat: he faces the glass, wherever he stands
     const c= name==="bot" ? Object.assign({},sp,{r:0,view:"b"+(sp.flip?1:0),fat:1.2}) : r3Cell(A,sp,oct,az);
-    const azp=az+c.r*45, el=Math.atan2(dy-bodyW*0.5,Math.hypot(dx,dz)), tilt=clamp((el-0.16)*0.62,0,0.62)*R.m;
+    const azp=az+c.r*45, el=Math.atan2(dy-bodyW*0.5,Math.hypot(dx,dz)), tilt=clamp((el-0.16)*0.62,0,0.62)*Math.pow(Math.cos(c.r*PI/4),3)*R.m;
     const px=bodyW/c.art.body, p=pos.clone(); p.y+=((c.up||0)*px);
     if(A.view!==c.view){ if(A.last && !SETTINGS.reduceMotion){ A.old=A.last; A.mix=0; } A.view=c.view; }
     A.mix=Math.min(1,A.mix+dt/0.11);
@@ -19433,7 +19490,7 @@ const ROOM3D=(()=>{
   }
   // a point given in sprite pixels, out in the room - `out` is how far it stands proud, in pixels
   function onSprite(A,mx,my,out){
-    const c=A.cell; tmpV.set((mx-c.ax)*A.px,(c.foot-my)*A.px,(out||0)*A.px*R.m); return tmpV.clone().applyMatrix4(A.a.m.matrixWorld);
+    const c=A.cell, l=A.a.u.lay.value, x=(mx-c.ax)*A.px; tmpV.set(x,(footRow(c)-my)*A.px+(l.x+l.y)*x,(out||0)*A.px*R.m+l.z*x); return tmpV.clone().applyMatrix4(A.a.m.matrixWorld);
   }
   function mouthOf(A){
     const c=A.cell, m=dogMuzzleOf(c.key,c.art,c.img,c.fi,c.sx,c.sw,c.sh,c.face,c.foot,c.lift);
@@ -19512,6 +19569,19 @@ const ROOM3D=(()=>{
     p.forEach((g,i)=>{ g.visible=i<list.length; g.traverse(o=>{ if(o.userData.hit) o.userData.i=i; }); if(g.visible) fn(g,list[i],i); });
   }
   function shadowAt(k,p,r,a,sq){ const m=G.sh[k]; if(!p){ m.visible=false; return; } m.visible=true; m.position.set(p.x,k==="dog"||k==="pup"?0.026*(onRug(p)?1:0)+0.003:0.003,p.z); m.scale.set(r,r*(sq||1),1); m.material.opacity=a; }
+  /* a dark spot under every paw that is down, and the soft one turned to lie along him */
+  function pawsDown(k,A,p,a){
+    const L=G.paw[k], c=A&&A.cell, up=!A||!c||A.pos.y-p.y>0.004||(k==="dog"&&CAM.state==="leap"), g=up?null:c.gr||groundOf(c.key+c.fi+"/"+c.sx,c.img.naturalWidth===c.sw?c.img:cutOf(c),c.sw,c.sh,1,c.ax,false), W=g?g.paws[c.gr?c.gf:0]:[];
+    L.forEach((m,i)=>{ const w=W[i]; m.visible=!!w&&R.m>0.02; if(!m.visible) return;
+      const x=(w[0]+w[1])/2, q=onSprite(A,x,g.base[c.gr?c.gf:0]+g.s*(x-c.ax),0), r=clamp((w[1]-w[0])*0.5+3,5,26)*A.px; m.position.set(q.x,G.sh[k].position.y+0.0012,q.z); m.scale.set(r,Math.min(r,7*A.px),1); m.rotation.z=G.sh[k].rotation.z; m.material.opacity=a*R.m; });
+    const lay=A?A.a.u.lay.value.z:0, e=A&&A.a.m.matrixWorld.elements, end=c&&c.lie===0&&/:(N|S)$/.test(c.key);
+    if(A){ const vx=end?e[8]:e[0]+e[8]*lay, vz=end?e[10]:e[2]+e[10]*lay; let an=Math.atan2(-vz,vx); if(an>PI/2) an-=PI; if(an<=-PI/2) an+=PI; G.sh[k].rotation.z=an*R.m; }
+  }
+  // for the audit: how far his lowest hind paw and lowest front paw are off the carpet, as a share of his height
+  function feet(){ const A=G.act.dog, c=A.cell; if(!c.gr||c.lie===0&&/:(N|S)$/.test(c.key)) return [0,0]; const px=sheetPixels(c.img), cut=Math.round(c.sw*0.55), hi=[-1e9,-1e9];
+    const l=A.a.u.lay.value, base=footRow(c); for(let x=0;x<c.sw;x++) for(let y=c.sh-1;y>=0;y--) if(px.d[(y*px.w+c.sx+x)*4+3]>=70){ const k=x<cut?0:1; hi[k]=Math.max(hi[k],y+1-base-l.x*(x+0.5-c.ax)); break; } return hi.map(v=>v/c.art.body); }
+  const cuts=new Map();                         // one frame of a strip, as a picture of its own
+  function cutOf(c){ const k=idOf(c.img)+":"+c.sx; let o=cuts.get(k); if(!o){ o=document.createElement("canvas"); o.width=o.naturalWidth=c.sw; o.height=o.naturalHeight=c.sh; o.getContext("2d").drawImage(c.img,c.sx,0,c.sw,c.sh,0,0,c.sw,c.sh); cuts.set(k,o); } return o; }
   const onRug=p=>{ if(!S.bedTier) return false; const r=bedFloorR(), q=G.rug.position; return Math.hypot((p.x-q.x)/r,(p.z-q.z)/(r*BED_ASPECT))<0.97; };
   const RUG_H=0.012;                            // how far up into the pile his paws sit
   function world(dt,t){
@@ -19543,12 +19613,14 @@ const ROOM3D=(()=>{
       else { const q=P(BIN.lidX,BIN.lidZ); L.position.set(q.x,0.001,q.z); } }
     // him, the pup, the bot
     const lift=p=>{ if(onRug(p)) p.y+=RUG_H*R.m; return p; };
-    const dp=lift(P(CAM.x,CAM.z)), ds=dogNow(), moving=ds&&(ds.key.startsWith("dir:")||ds.key.startsWith("run:"));
-    const A=actor("dog",ds,moving?(CAM.oct|0):(ds&&ds.flip?4:0),dp,bodyAt(dogBodyF(),CAM.z),dt);
-    if(A){ const air=clamp((A.pos.y-dp.y)/0.2+(CAM.state==="leap"?0.4:0),0,1); shadowAt("dog",dp,A.body*0.62*(1-0.3*air),0.6*(1-0.6*air),0.72); }
+    const ds=dogNow(), moving=ds&&(ds.key.startsWith("dir:")||ds.key.startsWith("run:")), dOct=moving?(CAM.oct|0):(ds&&ds.flip?4:0), dB=bodyAt(dogBodyF(),CAM.z);
+    const dp=lift(aside("dog",P(CAM.x,CAM.z),dOct,dB,dt,/^(drink|eat)/.test(CAM.state)));
+    const A=actor("dog",ds,dOct,dp,dB,dt);
+    if(A){ const air=clamp((A.pos.y-dp.y)/0.2+(CAM.state==="leap"?0.4:0),0,1); shadowAt("dog",dp,A.body*0.62*(1-0.3*air),0.6*(1-0.6*air),0.5); }
+    pawsDown("dog",A,dp,0.8);
     const owned=S.pup.owned; let PA=null;
-    if(owned){ const pp=lift(P(PUP.x,PUP.z)), ps=pupSprite(), mv=ps&&ps.key.startsWith("dir:"); PA=actor("pup",ps,mv?(PUP.oct|0):(ps&&ps.flip?4:0),pp,bodyAt(pupBodyF(),PUP.z),dt); if(PA) shadowAt("pup",pp,PA.body*0.6,0.5,0.72); }
-    else { actor("pup",null); shadowAt("pup",null); }
+    if(owned){ const ps=pupSprite(), mv=ps&&ps.key.startsWith("dir:"), o=mv?(PUP.oct|0):(ps&&ps.flip?4:0), pb=bodyAt(pupBodyF(),PUP.z), pp=lift(aside("pup",P(PUP.x,PUP.z),o,pb,dt,/drink|eat/.test(PUP.state))); PA=actor("pup",ps,o,pp,pb,dt); if(PA) shadowAt("pup",pp,PA.body*0.6,0.5,0.5); pawsDown("pup",PA,pp,0.7); }
+    else { actor("pup",null); shadowAt("pup",null); pawsDown("pup",null); }
     if(S.owned.robot){ const im=ROBOTIMG[robotFrame()], rp2=P(ROBOT.x,ROBOT_Z), bh=RMH*0.30*rmSc(ROBOT_Z)/ROOM.nearSc/rmUnit(ROBOT_Z);
       const ok=im&&im.complete&&im.naturalWidth, back=Math.sin(C.az*PI/180)<0;
       actor("bot",ok?{key:"bot",art:{body:im.naturalHeight},img:im,fi:0,flip:(ROBOT.state==="goto"&&ROBOT.dir>0)!==back,face:1,lift:0,foot:im.naturalHeight,sx:0,sw:im.naturalWidth,sh:im.naturalHeight,ax:im.naturalWidth/2}:null,0,rp2,bh,dt); shadowAt("bot",rp2,bh*0.42,0.5); }
@@ -19578,6 +19650,7 @@ const ROOM3D=(()=>{
      every one of them pinned to a point in the room. */
   function glass(t){
     const x=hctx; x.setTransform(pxr2,0,0,pxr2,0,0); x.clearRect(0,0,W,H); x.imageSmoothingEnabled=false; if(R.m<0.6) return;
+    if(!R.live&&R.want===1){ x.globalAlpha=1; xpBarDraw(x,W,H,t); }
     const A=G.act.dog; x.globalAlpha=1;
     if(A.pos){
       const zoom=clamp(1.95*fit()/C.dist,0.8,2.2), head=toScreen(A.pos.clone().setY(A.pos.y+A.body*1.12)), mid=toScreen(A.pos.clone().setY(A.pos.y+A.body*0.55));
@@ -19612,8 +19685,8 @@ const ROOM3D=(()=>{
   // is the finger on a drawn dog? asked of the drawing itself - with a little slack, he is mostly legs
   function onActor(name){
     const A=G.act[name]; if(!A.pos||!A.a.m.visible) return 0;
-    const inv=tmpM.copy(A.a.m.matrixWorld).invert(), o=ray.ray.origin.clone().applyMatrix4(inv), d=ray.ray.direction.clone().transformDirection(inv); if(Math.abs(d.z)<1e-4) return 0;
-    const s=-o.z/d.z; if(s<=0) return 0; const c=A.cell, X=(o.x+d.x*s)/A.px+c.ax, Y=c.foot-(o.y+d.y*s)/A.px;
+    const inv=tmpM.copy(A.a.m.matrixWorld).invert(), o=ray.ray.origin.clone().applyMatrix4(inv), d=ray.ray.direction.clone().transformDirection(inv); const l=A.a.u.lay.value, q=d.z-d.x*l.z; if(Math.abs(q)<1e-4) return 0;
+    const s=(o.x*l.z-o.z)/q; if(s<=0) return 0; const c=A.cell, x=o.x+d.x*s, X=x/A.px+c.ax, Y=footRow(c)-(o.y+d.y*s-(l.x+l.y)*x)/A.px;
     if(X<-4||Y<-4||X>c.sw+4||Y>c.sh+4) return 0;
     const im=r3Tex(c).image, w=im.width, h=im.height; let ok=false; for(let v=-5;v<=5&&!ok;v+=2) for(let u=-5;u<=5;u+=2){ const xx=Math.round(X+u), yy=Math.round(Y+v); if(xx>=0&&yy>=0&&xx<w&&yy<h&&im.data[(yy*w+xx)*4+3]){ ok=true; break; } }
     return ok ? ray.ray.origin.distanceTo(onSprite(A,X,Y,0)) : 0;
@@ -19669,15 +19742,17 @@ const ROOM3D=(()=>{
     if(now-lastTap.t<320 && Math.hypot(x-lastTap.x,y-lastTap.y)<34){ lastTap.t=0; return dbl(h); }
     lastTap={t:now,x,y};
     if(CAM.thought&&R.tb&&dogBubbleTap((x-R.tb.x)/RMW,(y-R.tb.y)/RMH,RMW,RMH)) return;
+    if(!R.live&&y>H*0.86&&(!h||/wall|floor|bed/.test(h.k))){ xpBarTap(); return; }
+    if(!R.live&&(!h||h.k==="wall"&&!(h.wall==="back"&&memHit(0.5+h.p.x*2*ROOM.backHW,ROOM.backY-h.p.y*G.U/RMH)>=0))){ open(); return; }
     if(!h) return;
     if(h.k==="bot"){ if(ROBOT.state==="down") botRight(); return; }
     if(atWorkNow()&&!S.owned.robot){ blockAtWork(); return; }
     if(h.k==="dog"){
       if(S.sel!=="bones"){ S.sel="bones"; renderDogSel(); flashDogSel(); }
       if(CAM.state==="begwait"){ S.mood=clamp(S.mood+4,0,100); heartsBurst(2); beep(760,.07); tickTodo("j_trick"); toast("SHAKE! GOOD BOY!"); return; }
-      petStroke(1.2); heartsBurst(1); beep(720,.05); haptic(8); C.focus="dog"; C.pan=null; return;
+      petStroke(1.2); heartsBurst(1); beep(720,.05); haptic(8); if(R.live){ C.focus="dog"; C.pan=null; } return;
     }
-    if(h.k==="pup"){ S.sel="pup"; renderDogSel(); flashDogSel(); S.pup.mood=clamp(S.pup.mood+2,0,100); tickTodo("p_pet"); pupReact("pat",1.3); heartsBurst(1); beep(720,.05); C.focus="pup"; C.pan=null; return; }
+    if(h.k==="pup"){ S.sel="pup"; renderDogSel(); flashDogSel(); S.pup.mood=clamp(S.pup.mood+2,0,100); tickTodo("p_pet"); pupReact("pat",1.3); heartsBurst(1); beep(720,.05); if(R.live){ C.focus="pup"; C.pan=null; } return; }
     if(h.k==="water"||h.k==="food"){ tapBowl(h.k); return; }
     if(h.k==="lamp"){ const g=lampGeo(RMW,RMH); lampTapAt(g.mid.x/RMW,g.mid.y/RMH,RMW,RMH); return; }
     if(h.k==="window"){ const fx=WIN_X+WIN_W/2, fy=WIN_Y+WIN_H/2; if(mystHitWindow(fx,fy)&&!blindsSealing()){ mystOpen(); return; } WINGES.on=true; WINGES.x=fx; WINGES.y=fy; winGestureEnd(fx,fy,RMH); return; }
@@ -19690,6 +19765,7 @@ const ROOM3D=(()=>{
   }
   // twice, quickly: in for a proper look at whatever that was, and out again
   function dbl(h){
+    if(!R.live) return;
     if(C.dist1<0.95*fit()){ camReset(); beep(420,.04); return; }
     if(h&&(h.k==="dog"||h.k==="pup")){ C.focus=h.k; } else if(h){ C.focus="at"; C.at=h.p.clone(); C.at.y=Math.max(0.08,C.at.y); }
     C.pan=null; C.dist1=0.72*Math.sqrt(fit()); C.el1=Math.min(C.el1,0.32); beep(640,.04);
@@ -19699,7 +19775,7 @@ const ROOM3D=(()=>{
     if(!R.on||R.want===0) return; if(e.target.closest&&e.target.closest("button")) return;
     e.preventDefault(); if(dismissOpenCamPanel()) return;
     const p=loc(e); ptr.set(e.pointerId,p); try{ el.setPointerCapture(e.pointerId); }catch(_){}
-    if(ptr.size===2){ cancelOne(); startPinch(); return; } if(ptr.size>2) return;
+    if(ptr.size===2){ cancelOne(); if(!R.live) open(); ptr.set(e.pointerId,p); startPinch(); return; } if(ptr.size>2) return;
     const h=pick(p.x,p.y); press={x:p.x,y:p.y,t:performance.now(),moved:false,id:e.pointerId}; drag=null; C.vaz=C.vel=0;
     const busy=atWorkNow()&&!S.owned.robot;
     if(h&&!busy){
@@ -19726,6 +19802,7 @@ const ROOM3D=(()=>{
     if(aim){ const b=toScreen(G.ball.position); aim=aimFrom(p.x-b.x,p.y-b.y); return; }
     if(hold){ holdAt(p.x,p.y); return; }
     if(press&&!press.moved&&Math.hypot(p.x-press.x,p.y-press.y)>9){ press.moved=true; clearTimeout(press.lp); if(drag){ drag.x=p.x; drag.y=p.y; } }
+    if(drag&&(!press||press.moved)&&!R.live){ aimRay(p.x,p.y); if(onActor("dog")>0) petStroke(0.15); return; }      // the camera is parked: a stroke is a stroke
     if(drag&&(!press||press.moved)){
       const now=performance.now(), dt=Math.max(4,now-drag.t)/1000, dx=p.x-drag.x, dy=p.y-drag.y, ka=190/W, ke=1.7/Math.max(H,320);
       C.az1+=dx*ka; C.el1+=dy*ke; C.vaz=lerp(C.vaz,dx*ka/dt,0.4); C.vel=lerp(C.vel,dy*ke/dt,0.4); drag.x=p.x; drag.y=p.y; drag.t=now; learnt("drag");
@@ -19741,7 +19818,7 @@ const ROOM3D=(()=>{
   }
   el.addEventListener("pointerdown",down);
   window.addEventListener("pointermove",move); window.addEventListener("pointerup",up); window.addEventListener("pointercancel",up);
-  el.addEventListener("wheel",e=>{ e.preventDefault(); C.dist1=clamp(C.dist1*Math.exp(e.deltaY*0.0012),MIN_D,MAX_D()); learnt("pinch"); },{passive:false});
+  el.addEventListener("wheel",e=>{ e.preventDefault(); if(!R.live) open(); C.dist1=clamp(C.dist1*Math.exp(e.deltaY*0.0012),MIN_D,MAX_D()); learnt("pinch"); },{passive:false});
 
   /* ==================== THE HINT, ONCE ==================== */
   const seen={drag:0,pinch:0}; let hintT=0;
@@ -19767,26 +19844,60 @@ const ROOM3D=(()=>{
       cam=new T.PerspectiveCamera(50,1,0.02,20); buildPost(); hctx=hud.getContext("2d"); return true;
     }catch(_){ ren=null; R.dead=true; openBtn.classList.remove("show"); toast("THIS SCREEN CAN'T DO 3D",1); return false; }
   }
-  function open(e){                                  // e: the finger that opened it, which can go straight on to look around
-    if(R.on&&R.want===1) return; if(!allowed()||!boot()) return;
+  /* WHERE YOU LEFT THE CAMERA. Looking around has two halves: moving the camera (`R.live`, buttons up,
+     drag and pinch are yours) and just having it there. Leaving keeps the shot: the room stays in the
+     round from where you stood, and your finger goes back to patting, pouring and throwing. The shot is
+     kept in the save, so it is still there after a walk, a shift, or shutting the game. Holding the
+     button throws it away and puts the camera back up on its bracket, which is the flat picture. */
+  const r2=v=>Math.round(v*1000)/1000, xyz=v=>v&&[r2(v.x),r2(v.y),r2(v.z)], vec=a=>a?V(a[0],a[1],a[2]):null;
+  function keep(){ S.r3Pos={az:r2(((C.az1%360)+360)%360),el:r2(C.el1),d:r2(C.dist1),pan:xyz(C.pan),f:C.focus,at:xyz(C.at)}; }
+  function recall(){ const q=S.r3Pos; if(!q||![q.az,q.el,q.d].every(Number.isFinite)) return false;
+    C.az1=C.az+((q.az-C.az+540)%360-180); C.el1=q.el; C.dist1=clamp(q.d,MIN_D,MAX_D()); C.vaz=C.vel=0; C.pan=vec(q.pan); C.at=vec(q.at); C.focus=q.f==="at"&&!C.at?"dog":q.f; return true; }
+  function label(){
+    const live=R.on&&R.want===1&&R.live, held=!live&&!!S.r3Pos, sig=live?"l":held?"h":"f"; if(sig===label.sig) return; label.sig=sig;
+    $id("bViewT").textContent=DN(live?"KEEP THIS POSITION":"CHANGE POSITION"); $id("bViewSub").textContent=DN(live||held?"HOLD TO RESET THE VIEW":"LOOK AROUND IN 3D");
+  }
+  function enter(live){                              // put the room up, either to move about in or simply as it was left
+    if(!allowed()||!boot()) return false;
     if(!scene||shape!==(RMH/RMW).toFixed(3)) build();
     el.classList.add("on"); if(!R.on) W=H=0; size();
-    if(!R.on){ R.m=0; R.k=0; R.age=0; C.az=HOME.az+14; C.el=0.30; C.dist=2.2*fit(); C.orbit.set(0,0.17,0.02); }
-    R.on=true; R.want=1; camReset(); C.focus="dog"; hintT=0; seen.drag=seen.pinch=0; winAcc=9; memSig="";
-    openBtn.classList.remove("show"); sweep(true); haptic(12);
+    if(!R.on){ R.m=0; R.k=0; R.age=0; C.az=HOME.az+14; C.el=0.30; C.dist=2.2*fit(); C.orbit.set(0,0.17,0.02); winAcc=9; memSig=""; }
+    const back=R.want===0||!R.on; R.on=true; R.want=1; R.live=live; if(back&&!recall()){ camReset(); C.focus="dog"; }
+    return true;
+  }
+  function open(e){                                  // e: the finger that opened it, which can go straight on to look around
+    if(R.on&&R.want===1&&R.live) return; if(!enter(true)) return;
+    hintT=0; seen.drag=seen.pinch=0; openBtn.classList.remove("show"); sweep(true); haptic(12); label();
     if(e){ const p=loc(e); ptr.clear(); ptr.set(e.pointerId,p); press=null; drag={x:p.x,y:p.y,t:performance.now()}; }
   }
+  // come away and leave the camera where it is
+  function leave(){
+    if(!R.on||!R.live) return; cancelOne(); ptr.clear(); pinch=null; C.vaz=C.vel=0; keep(); if(R.full){ setFull(false); size(); recall(); } saveGame(true);
+    R.live=false; el.classList.remove("live"); hint.classList.remove("show"); sweep(false); label();
+    if(!S.r3Told){ S.r3Told=1; toast("VIEW KEPT. HOLD THE BUTTON TO RESET IT"); }
+  }
+  // pull the shot already kept back onto the screen, with no fuss: he was never away
+  function resume(){ if(R.on||!S.r3Pos||!DOGMASK||!enter(false)) return; R.k=1; C.az=C.az1; C.el=C.el1; C.dist=C.dist1; label(); }
+  function reset(){ const was=R.on||!!S.r3Pos; S.r3Pos=null; saveGame(true); if(R.on) close(); label(); if(was){ haptic(20); toast("VIEW RESET"); } }
   function sweep(inn){ if(!SETTINGS.sound) return; try{ audioInit(); noiseBurst(0.5,inn?900:500,0.8,0.035,AC.currentTime); }catch(_){} beep(inn?330:520,.07,"triangle",.03); setTimeout(()=>beep(inn?660:260,.1,"triangle",.03),90); }
   function close(now){
-    if(!R.on) return; cancelOne(); ptr.clear(); pinch=null; R.want=0; el.classList.remove("live"); hint.classList.remove("show"); if(R.full) setFull(false);
+    if(!R.on) return; cancelOne(); ptr.clear(); pinch=null; if(now&&R.live) keep(); R.want=0; R.live=false; el.classList.remove("live"); hint.classList.remove("show"); if(R.full) setFull(false);
     if(now){ R.on=false; R.m=R.k=0; el.classList.remove("on"); el.style.opacity=0; } else sweep(false);
   }
-  function setFull(f){ R.full=f; el.classList.toggle("full",f); camBox.classList.toggle("r3full",f); $id("app").classList.toggle("r3full",f); el.style.height=f?$id("game").clientHeight+"px":""; $id("r3full").textContent=f?"SMALL":"FULL"; if(R.want) C.dist1=clamp(C.dist1,MIN_D,MAX_D()); setTimeout(()=>{ if(R.on&&R.want){ size(); if(!C.pan&&C.dist1>0.95) camReset(); } },0); }
-  $id("r3back").onclick=()=>{ beep(400,.05); close(); };
+  function setFull(f){ R.full=f; el.classList.toggle("full",f); camBox.classList.toggle("r3full",f); $id("app").classList.toggle("r3full",f); el.style.height=f?$id("game").clientHeight+"px":""; $id("r3full").textContent=f?"SMALL":"FULL"; if(R.live) C.dist1=clamp(C.dist1,MIN_D,MAX_D()); setTimeout(()=>{ if(R.on&&R.live){ size(); if(!C.pan&&C.dist1>0.95) camReset(); } },0); }
+  $id("r3back").onclick=()=>{ beep(400,.05); leave(); };
+  // tap: in to move the camera, or out and leave it there. Hold: back to how it came
+  function holdable(b){
+    let tm=0, done=false; const off=()=>{ clearTimeout(tm); b.classList.remove("holding"); };
+    b.addEventListener("pointerdown",()=>{ done=false; off(); if(!R.on&&!S.r3Pos) return; b.classList.add("holding"); tm=setTimeout(()=>{ done=true; off(); reset(); },650); });
+    for(const n of ["pointerup","pointercancel","pointerleave"]) b.addEventListener(n,off);
+    b.addEventListener("contextmenu",e=>e.preventDefault());
+    b.addEventListener("click",()=>{ off(); if(done){ done=false; return; } beep(560,.05); if(R.on&&R.live) leave(); else if(atWorkNow()||!dismissOpenCamPanel()) open(); });
+  }
+  holdable($id("bView")); holdable(openBtn);
   $id("r3home").onclick=()=>{ beep(500,.05); camReset(); };
   $id("r3dog").onclick=()=>{ beep(640,.05); C.focus="dog"; C.pan=null; C.dist1=0.72*Math.sqrt(fit()); C.el1=0.24; };
   $id("r3full").onclick=()=>{ beep(560,.05); setFull(!R.full); };
-  openBtn.onclick=()=>{ beep(560,.05); if(atWorkNow()||!dismissOpenCamPanel()) open(); };
 
   /* two fingers on the flat picture is already asking to zoom: open, and hand the pinch straight over */
   const fp=new Map();
@@ -19797,6 +19908,7 @@ const ROOM3D=(()=>{
   let was=null, ftA=0.016;
   function frame(dt,t){
     const ok=allowed(); if(ok!==was){ was=ok; openBtn.classList.toggle("show",ok&&!R.on); }
+    label(); if(ok&&!R.on&&S.r3Pos) resume();
     if(!R.on) return;
     if(!ok){ close(true); return; }
     if(!DOGMASK&&!G.act.dog.pos) return;
@@ -19808,7 +19920,7 @@ const ROOM3D=(()=>{
     // lay it over the picture first, then step off; and coming home, the same thing backwards
     const sp=SETTINGS.reduceMotion?6:1; R.k=clamp(R.k+(R.want?1:-1.25)*sp*dt/1.35,0,1);
     el.style.opacity=clamp(R.k/0.16,0,1); R.m=SETTINGS.reduceMotion?(R.k>0?1:0):ease(clamp((R.k-0.16)/0.84,0,1));
-    if(R.want&&R.k>=1&&!el.classList.contains("live")){ el.classList.add("live"); sayHint(); }
+    if(R.live&&R.k>=1&&!el.classList.contains("live")){ el.classList.add("live"); sayHint(); }
     if(!R.want&&R.k<=0){ close(true); openBtn.classList.toggle("show",allowed()); return; }
     camTick(dt); world(dt,t); light(); pictures(dt);
     // the room's pixels, sized against his: half of one of his, and never too fine to see
@@ -19816,9 +19928,9 @@ const ROOM3D=(()=>{
     cellPx=clamp(Math.round(Math.max(1.25*pxr,his*0.6)),1,Math.round(3*pxr));
     ren.setRenderTarget(rt); ren.render(scene,cam); ren.setRenderTarget(null);
     const u=post.material.uniforms; u.tex.value=rt.texture; u.res.value.set(rt.width,rt.height); u.cell.value=lerp(1,cellPx,1)|0; u.k.value=R.m; ren.render(post,cam); glass(t);
-    openBtn.classList.remove("show"); $id("r3dog").classList.toggle("on",C.focus==="dog"&&!C.pan&&C.dist1<1.0*fit());
+    openBtn.classList.toggle("show",!R.live&&R.want===1); $id("r3dog").classList.toggle("on",C.focus==="dog"&&!C.pan&&C.dist1<1.0*fit());
   }
-  return Object.assign(R,{open,close,frame,cam:C,allowed,setFull,_:{P,toScreen,pick,G:()=>G,ren:()=>ren}});
+  return Object.assign(R,{open,close,leave,reset,frame,cam:C,allowed,setFull,_:{P,toScreen,pick,feet,G:()=>G,ren:()=>ren}});
 })();
 
 function loop(now){

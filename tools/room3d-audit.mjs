@@ -3,7 +3,8 @@
    bowl, pat, lamp, call him over, mess to bin, sponge, throw and carry, full height, close. The
    game's clock is stepped by hand, so it is the same run however slow the machine is.
    Writes <out>/<step>.png and prints PASS or FAIL per control. The pictures still need looking at.
-   Usage:  node tools/room3d-audit.mjs [game.html] [outDir] */
+   Usage:  node tools/room3d-audit.mjs [game.html] [outDir]
+   ONLY=feet runs just the other half: his paws on the carpet from all round (run it alongside) */
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 import fs from 'fs'; import path from 'path';
 const HF=path.resolve(process.argv[2] || fs.readdirSync('.').filter(f=>/^bones-v.*\.html$/.test(f)).sort().pop());
@@ -32,6 +33,12 @@ const touch=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pt
 const tap=async(x,y)=>{ await touch('touchStart',[[x,y]]); await touch('touchEnd',[]); };
 let bad=0; const check=(n,ok,v)=>{ if(!ok) bad++; console.log(ok?'PASS':'FAIL',n,JSON.stringify(v)); };
 await ev(()=>{ CAM.state="idle";CAM.t=0;CAM.until=99;CAM.x=.42;CAM.z=.5;PUP.x=.2;PUP.z=.3;PUP.until=99;BALL.x=.6;BALL.z=.8; step(3); });
+if(process.env.ONLY==='feet'){
+// his paws: from all round, walking and stood still, the lowest front and hind paw are both on the carpet
+{ const v=await ev(()=>{ let worst=0; const ds=dogSprite; CAM.state='idle'; CAM.until=999; CAM.x=.5; CAM.z=.45; ROOM3D.open(); step(50,40); const C=ROOM3D.cam, g=DOGDIR.E, ft=dogDirFeet('E');
+   for(const walk of [0,1]) for(let a=0;a<360;a+=45) for(const f of walk?[0,9]:[0]){ if(walk) dogSprite=()=>({key:'dir:E',art:g,img:DOGDIRIMG.E,fi:f,flip:false,face:1,lift:0,foot:ft[f],sx:f*g.w,sw:g.w,sh:g.h}); CAM.oct=0; CAM.t=0; C.az=C.az1=a; C.el=C.el1=.4; step(2,40);
+     for(const q of ROOM3D._.feet()) worst=Math.max(worst,Math.abs(q)); } dogSprite=ds; ROOM3D.reset(); return +worst.toFixed(3); }); check('front and hind paws both on the floor (share of his height)',v<0.075,v); }
+ check('no page errors',!p.errs.length,p.errs); await b.close(); process.exit(bad?1:0); }
 // 1 tap bare wall opens
 await tap(60,60); { const v=await ev(()=>ROOM3D.on); check('tap opens it',v,v); } await st(50);
 
@@ -54,7 +61,12 @@ await ev(()=>{ S.shampooPct=100; S.clean=40; CAM.x=.5; CAM.z=.6; step(20); }); q
 await ev(()=>{ BALL.x=.5;BALL.z=.8;BALL.hz=0;BALL.carried=false;BALL.pcarried=false;BALL.off=false;BIN.ball=null; CAM.x=.3;CAM.z=.7; step(3); }); q=await at('ball'); await touch('touchStart',[[q[0],q[1]]]); for(let i=1;i<=6;i++) await touch('touchMove',[[q[0]+i*3,q[1]+i*11]]); await st(2); await cam('aim'); await touch('touchEnd',[]); { const v=await ev(()=>[BALL.vx,BALL.vz,BALL.vh]); check('pull back throws',v[2]>.3,v); } await st(10); await cam('fly');
 let seen=0; for(let i=0;i<260&&!seen;i++){ await st(2,40); seen=await ev(()=>BALL.carried||BALL.pcarried); } check('it is fetched',seen,seen); await ev(()=>{ROOM3D.cam.dist1=.8;}); await st(16); for(let i=0;i<4;i++){ await st(5); await cam('carry'+i); }
 await p.click('#r3full'); await p.waitForTimeout(60); await st(30); await p.screenshot({path:OUT+'/full.png'}); await p.click('#r3full'); await p.waitForTimeout(60); await st(8);
-await p.click('#r3back'); await st(60); { const v=await ev(()=>ROOM3D.on); check('back closes it',!v,v); } await cam('after');
+await p.click('#r3back'); await st(20); { const v=await ev(()=>[ROOM3D.on,ROOM3D.live,ROOM3D.cam.az1,S.r3Pos&&S.r3Pos.az]); check('keep leaves the camera where it was',v[0]&&!v[1]&&Math.abs(((v[2]%360)+360)%360-v[3])<.01,v); } await cam('kept');
+{ const a=await ev(()=>ROOM3D.cam.az1); await touch('touchStart',[[330,60]]); for(let i=1;i<=8;i++) await touch('touchMove',[[330-i*12,60]]); await touch('touchEnd',[]); await st(5); const v=await ev(()=>ROOM3D.cam.az1); check('a parked camera does not turn',v===a,[a,v]); }
+{ const v=await ev(()=>{ PK.active=true; step(2); const o=ROOM3D.on; PK.active=false; step(3); return [o,ROOM3D.on,ROOM3D.live,ROOM3D.m]; }); check('the view is there when you come home',!v[0]&&v[1]&&!v[2]&&v[3]===1,v); }
+const bv=await p.locator('#bView').boundingBox(), bx=bv.x+bv.width/2, by=bv.y+bv.height/2;
+await tap(bx,by); await p.waitForTimeout(60); await st(3); { const v=await ev(()=>ROOM3D.live); check('change position goes back in',v,v); }
+await touch('touchStart',[[bx,by]]); await p.waitForTimeout(800); await touch('touchEnd',[]); await st(60); { const v=await ev(()=>[ROOM3D.on,S.r3Pos]); check('holding it resets the view',!v[0]&&!v[1],v); } await cam('after');
 // pinch from the flat view
 await ev(()=>{CAM.x=.8;CAM.z=.8;}); await touch('touchStart',[[100,60]]); await touch('touchStart',[[100,60],[140,60]]);  for(let i=1;i<=8;i++) await touch('touchMove',[[100-i*5,60],[140+i*8,60]]); { const v=await ev(()=>[ROOM3D.on,ROOM3D.cam.dist1]); check('pinching the flat view opens and zooms',v[0]&&v[1]<1.2,v); } await touch('touchEnd',[]); await st(50); await cam('po');
 await ev(()=>{ROOM3D.cam.az=ROOM3D.cam.az1=100; S.energy=5; CAM.state='rest';CAM.fi=0;CAM.t=0;CAM.until=99;CAM.x=.5;CAM.z=.42; ROOM3D.cam.dist1=.75; step(20);}); await cam('rest'); 
