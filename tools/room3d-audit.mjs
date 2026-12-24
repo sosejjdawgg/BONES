@@ -67,6 +67,11 @@ await p.click('#r3back'); await st(20); { const v=await ev(()=>[ROOM3D.on,ROOM3D
 const bv=await p.locator('#bView').boundingBox(), bx=bv.x+bv.width/2, by=bv.y+bv.height/2;
 await tap(bx,by); await p.waitForTimeout(60); await st(3); { const v=await ev(()=>ROOM3D.live); check('change position goes back in',v,v); }
 await touch('touchStart',[[bx,by]]); await p.waitForTimeout(800); await touch('touchEnd',[]); await st(60); { const v=await ev(()=>[ROOM3D.on,S.r3Pos]); check('holding it resets the view',!v[0]&&!v[1],v); } await cam('after');
+// called, and with the ball, he comes to the side of the room you are looking from
+for(const az of [180,300]){ const v=await ev(az=>{ ROOM3D.open(); step(45,40); const c=ROOM3D.cam,a=az*Math.PI/180; c.az=c.az1=az; c.dist=c.dist1=1.5; S.sel='bones'; BIN.ball=null; BALL.off=BALL.held=BALL.carried=BALL.pcarried=false; BALL.x=.4; BALL.z=.45; BALL.hz=BALL.vx=BALL.vz=BALL.vh=0; BALL.cool=0; CAM.x=.5; CAM.z=.5;
+   const at=()=>+((CAM.x-.5)*Math.cos(a)+(CAM.z-.5)*Math.sin(a)).toFixed(2), o=[]; callBones(); for(let i=0;i<150&&CAM.state!=='bark';i++) step(1,40); o.push(CAM.state,at());
+   CAM.x=.5; CAM.z=.5; CAM.state='fetch'; CAM.fetchPhase=5; CAM.t=0; BALL.needsFetch=true; BALL.hold=0; for(let i=0;i<200&&CAM.state!=='bark';i++) step(1,40); o.push(CAM.state,at(),+((BALL.x-.5)*Math.cos(a)+(BALL.z-.5)*Math.sin(a)).toFixed(2)); return o; },az); check('called and fetching, he comes to a camera at '+az,v[0]==='bark'&&v[1]>.3&&v[2]==='bark'&&v[3]>.3&&v[4]>.3,v); }
+await ev(()=>{ ROOM3D.reset(); step(50,40); });
 // pinch from the flat view
 await ev(()=>{CAM.x=.8;CAM.z=.8;}); await touch('touchStart',[[100,60]]); await touch('touchStart',[[100,60],[140,60]]);  for(let i=1;i<=8;i++) await touch('touchMove',[[100-i*5,60],[140+i*8,60]]); { const v=await ev(()=>[ROOM3D.on,ROOM3D.cam.dist1]); check('pinching the flat view opens and zooms',v[0]&&v[1]<1.2,v); } await touch('touchEnd',[]); await st(50); await cam('po');
 await ev(()=>{ROOM3D.cam.az=ROOM3D.cam.az1=100; S.energy=5; CAM.state='rest';CAM.fi=0;CAM.t=0;CAM.until=99;CAM.x=.5;CAM.z=.42; ROOM3D.cam.dist1=.75; step(20);}); await cam('rest'); 

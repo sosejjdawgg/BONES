@@ -1751,7 +1751,7 @@ html[data-theme="pocket"] #shopWallet{border-color:var(--ink)!important}
         </div>
         <div id="footer">
           <span id="bests">BEST &#8212;</span>
-          <span id="devToggle">v0.429a</span>
+          <span id="devToggle">v0.430a</span>
         </div>
       </div>
 
@@ -10947,15 +10947,16 @@ function pupSolid(x,z,goalKey){
 }
 // camGoto, for him: a step toward a floor spot, true once he is there
 function pupGoto(x,z,spd,dt){
+  const meal=PUP.st==="go"&&(PUP.next==="drink"||PUP.next==="eat"), near=['water','food'].find(k=>Math.hypot(x-SPOT[k].x,(z-SPOT[k].z)*1.5)<0.14);
+  const w=wayRound(PUP.x,PUP.z,x,z,solidList(meal?near:null,0.075,0.07));
+  if(Math.hypot(w.gx-PUP.x,w.gz-PUP.z)<0.012) return true;
+  x=w.x; z=w.z;
   const dx=x-PUP.x, dz=z-PUP.z, d=Math.hypot(dx,dz);
-  if(d<0.012) return true;
   const k=Math.min(1, spd*dt/d);
   let nx=clamp(PUP.x+dx*k,0.04,0.96), nz=clamp(PUP.z+dz*k,0.06,0.97);
-  let goal=null;
-  for(const key of ['water','food']) if(Math.hypot(x-SPOT[key].x,(z-SPOT[key].z)*1.5)<0.14) goal=key;
-  [nx,nz]=pupSolid(nx,nz,goal);
+  [nx,nz]=pupSolid(nx,nz,meal?near:null);
   PUP.x=nx; PUP.z=nz;
-  PUP.oct=dogOctant(dx,dz);
+  PUP.oct=dogOctant(dx,dz); PUP.v3=null;
   PUP.dir = (PUP.oct<=1||PUP.oct>=7) ? 1 : (PUP.oct>=3&&PUP.oct<=5) ? -1 : PUP.dir;
   return false;
 }
@@ -11018,7 +11019,8 @@ function pupCarrySync(){
   PCARRY.dx=PCARRY.fdx+(m.dx-PCARRY.fdx)*k;
   PCARRY.hz=PCARRY.fhz+(m.hz-PCARRY.fhz)*k;
   PCARRY.dz=PCARRY.fdz*(1-k);
-  BALL.x=clamp(PUP.x+PCARRY.dx,0.02,0.98); BALL.z=clamp(PUP.z+PCARRY.dz,0.04,0.98); BALL.hz=PCARRY.hz;
+  const m3=mouthTurn(PUP,PCARRY.dx);
+  BALL.x=clamp(PUP.x+m3.x,0.02,0.98); BALL.z=clamp(PUP.z+PCARRY.dz+m3.z,0.04,0.98); BALL.hz=PCARRY.hz;
   ballSyncY();
 }
 function pupDropBall(){
@@ -11053,7 +11055,7 @@ function pupJawOver(ctx,w,h){
    picked it up from between his front paws. */
 function pupApproachX(bx){
   const reach=0.55*pupBodyF()*RMH/rmUnit(PUP.z);
-  const side = Math.abs(bx-PUP.x)>reach*0.6 ? Math.sign(bx-PUP.x) : (PUP.dir<0?-1:1);
+  const side = approachSide(PUP,bx,reach);
   return { x:clamp(bx-side*reach, 0.05, 0.95), side };
 }
 /* AT THE BOWL, NOSE IN IT. He used to stand a hand's width behind the bowl and face AWAY from it,
@@ -11068,7 +11070,11 @@ function pupBowlSpot(k){
   return { x:clamp(p.x-m.dx, 0.04, 0.96), z, dir:side };
 }
 // where he comes to when you call him or bring the ball: beside BONES' spot, never on it
-function pupNear(){ return {x:SPOT.near.x-0.14, z:SPOT.near.z-0.02}; }   // SPOT is declared further down
+function pupNear(){ const q=ROOM3D.near(-0.14); return q||{x:SPOT.near.x-0.14, z:SPOT.near.z-0.02}; }   // SPOT is declared further down
+/* WHERE YOU ARE. It was one fixed spot because the camera was one fixed camera. In 3D you can be
+   stood anywhere, so being called and bringing the ball back both ask the room which side of it you
+   are on NOW - and go on asking, so if you walk round while he is on his way he changes course. */
+function comeSpot(){ return (!WASH.pending&&ROOM3D.near(0))||SPOT.near; }
 function pupTick(dt){
   if(!S.pup.owned) return;
   const P2=S.pup;
@@ -11120,7 +11126,7 @@ function pupAct(dt){
     const ap=pupApproachX(BALL.x);
     const got=pupGoto(ap.x,BALL.z,0.50,dt) || Math.hypot(ap.x-PUP.x,(BALL.z-PUP.z)*1.5)<0.02;
     if(got && BALL.hz<0.06){
-      PUP.dir=ap.side; pupStill();                     // stood over it, facing it, head down to it
+      PUP.dir=ap.side; PUP.oct=ap.side>0?0:4; PUP.side=0; pupStill();                     // stood over it, facing it, head down to it
       BALL.pcarried=true; BALL.held=false; BALL.vx=0; BALL.vz=0; BALL.vh=0; BALL.off=false; BALL.settle=null; TRICK.live=false;
       pupCarryPickup();
       PUP.st="fetchret"; PUP.t=0; beep(320,.06);
@@ -11135,7 +11141,7 @@ function pupAct(dt){
     if(pupGoto(nr.x,nr.z,0.42,dt)){
       // turned to BONES' spot, up on his back legs, and it drops from his mouth in front of him -
       // measured on that pose, not on the walk he came home in
-      PUP.dir=1; pupStill();
+      PUP.dir=1; PUP.v3=ROOM3D.facing(); pupStill();
       PUP.st="yip"; PUP.t=0; PUP.until=1.2; PUP.fi=0;
       pupDropBall();
       heartsBurst(2); beep(900,.06); setTimeout(()=>beep(1050,.07),120);
@@ -11616,18 +11622,36 @@ function carrySync(){
   CARRY.dx=CARRY.fdx+(m.dx-CARRY.fdx)*k;
   CARRY.hz=CARRY.fhz+(m.hz-CARRY.fhz)*k;
   CARRY.dz=CARRY.fdz*(1-k);
-  BALL.x=clamp(CAM.x+CARRY.dx,0.02,0.98); BALL.z=clamp(CAM.z+CARRY.dz,0.04,0.98); BALL.hz=CARRY.hz;
+  const m3=mouthTurn(CAM,CARRY.dx);
+  BALL.x=clamp(CAM.x+m3.x,0.02,0.98); BALL.z=clamp(CAM.z+CARRY.dz+m3.z,0.04,0.98); BALL.hz=CARRY.hz;
   ballSyncY();
+}
+// which way his mouth is from the middle of him: along the glass, or in 3D towards you once he has come to you
+function mouthTurn(D,dx){
+  if(!ROOM3D.on||D.v3==null) return {x:dx,z:0};
+  const a=(D.v3+2)*Math.PI/4; return {x:Math.abs(dx)*Math.cos(a),z:Math.abs(dx)*Math.sin(a)};
 }
 /* MOUTH FIRST. He used to walk until his MIDDLE was on the ball, so it was picked up from between
    his front legs and floated up to his face. He now stops with his mouth over it: his own reach
-   short of it, on whichever side he is coming from (kept steady once he is close, so he cannot
-   hunt back and forth over it). */
+   short of it, on whichever side he is coming from.
+
+   WHICH SIDE IS DECIDED ONCE. Close in, the side used to be read back off the way he was facing -
+   but the walk to that side is what turns him, so with the ball beside or right under him each
+   answer undid the last: left, right, left, sixty times a second, and he never got there. Now the
+   side he picked (D.side) stands until he is well clear of the ball again. And if the wall leaves
+   no room to stand on that side, he takes the other one. */
+function approachSide(D,bx,reach){
+  const off=bx-D.x;
+  let s = Math.abs(off)>reach*1.3 || !D.side ? (Math.sign(off)||(D.dir<0?-1:1)) : D.side;
+  if(bx-s*reach<0.05 && s>0) s=-1; else if(bx-s*reach>0.95 && s<0) s=1;
+  return D.side=s;
+}
 function fetchApproachX(bx){
   const reach=0.55*dogBodyF()*RMH/rmUnit(CAM.z);
-  const side = Math.abs(bx-CAM.x)>reach*0.6 ? Math.sign(bx-CAM.x) : (CAM.dir<0?-1:1);
-  return clamp(bx-side*reach, 0.05, 0.95);
+  return clamp(bx-approachSide(CAM,bx,reach)*reach, 0.05, 0.95);
 }
+// at the ball: turned to it, whichever way his last step happened to point
+function fetchFaceBall(){ if(CAM.side && BIN.ball!=="in"){ CAM.dir=CAM.side; CAM.oct=CAM.side>0?0:4; } CAM.side=0; }
 /* LETTING GO. It leaves from his mouth and falls - one bounce - to the carpet right under it, in
    front of him. It used to reappear a fixed step to the RIGHT of his middle, whichever way he
    faced, which for a dog facing left is under his tail. */
@@ -12260,10 +12284,10 @@ function camBehavior(dt){
     CAM.state = (near && BALL.hz>dogBodyFloor()*0.25) ? "catch" : "chase";
     tickTodo("d_ball");
     CAM.until=99;
-    camGoto(tx,tz, near?0.22:0.62, dt);
-    if(d<0.085 && BALL.hz<dogBodyFloor()*0.85 && !binHolds()){
+    const there=camGoto(tx,tz, near?0.22:0.62, dt);        // ...or as near as the furniture lets him
+    if((there||d<0.085) && BALL.hz<dogBodyFloor()*0.85 && !binHolds()){
       BALL.held=false; BALL.vx=0; BALL.vz=0; BALL.vh=0; BALL.carried=true; BALL.settle=null;
-      carryPickup();
+      fetchFaceBall(); carryPickup();
       let bonus=0, m0=TRICK.mult, t0=TRICK.ticks;
       if(TRICK.live){
         let q=0, label = BALL.hz>0.01 ? "AIR CATCH" : "CATCH";
@@ -12295,12 +12319,13 @@ function camBehavior(dt){
       const ft = BIN.ball==="in" ? binFetchSpot() : {x:fetchApproachX(BALL.x), z:BALL.z};
       if(camGoto(ft.x,ft.z,0.62,dt) && !binHolds()){
         BALL.carried=true; BALL.off=false; BALL.vx=0; BALL.vz=0; BALL.vh=0; BALL.held=false;
-        BALL.settle=null; carryPickup();
+        BALL.settle=null; fetchFaceBall(); carryPickup();
         fetchReturned();
         CAM.fetchPhase=4; CAM.t=0; beep(320,.06);
       }
     } else {                                      // trot back to the near edge, drop it, bark
-      if(camGoto(SPOT.near.x,SPOT.near.z,0.50,dt)){
+      const cs=comeSpot(); if(camGoto(cs.x,cs.z,0.50,dt)){
+        CAM.v3=ROOM3D.facing();
         BALL.cool=1.4;
         BALL.needsFetch=false;      // delivered to his spot: the job is done until you throw again
         S.fun=clamp(S.fun+6,0,100); S.mood=clamp(S.mood+3,0,100);
@@ -12333,7 +12358,8 @@ function camBehavior(dt){
         tr.squash=0.4;
       }
     }
-    if(Math.abs(CAM.x-CAM.zTarget)<0.04) CAM.zTarget = CAM.zTarget>0.4 ? -0.18 : 0.98;
+    const wall=ROOM3D.on;                       // off the edge of the picture is through the wall of a room
+    if((CAM.zTarget-CAM.x)*CAM.dir<0.04 || wall&&(CAM.dir>0?CAM.x>0.90:CAM.x<0.10)) CAM.zTarget = CAM.dir>0 ? (wall?0.08:-0.18) : (wall?0.92:0.98);
     CAM.zHeart=(CAM.zHeart||0)-dt;
     if(CAM.zHeart<=0){ CAM.zHeart=0.22; heartsBurst(1); beep(680+Math.random()*260,.04,"square",.025); }
     if(CAM.t>=CAM.until){ CAM.state="idle"; CAM.t=0; CAM.until=1; CAM.fi=0; toast("BONES SETTLES DOWN, TAIL STILL WAGGING.");
@@ -12343,8 +12369,9 @@ function camBehavior(dt){
   // called: pounce-run to centre, bark in response, wait
   if(CAM.state==="come"){
     // CALL BONES brings him right down to the near edge, where you are
-    const done=camGoto(SPOT.near.x,SPOT.near.z,0.46,dt);
+    const cs=comeSpot(), done=camGoto(cs.x,cs.z,0.46,dt);
     if(done){
+      CAM.v3=ROOM3D.facing();
       if(WASH.pending){
         WASH.pending=false; WASH.active=true; WASH.timer=15; WASH.heat=0;
         CAM.state="wash"; CAM.t=0; CAM.until=99; CAM.fi=0;
@@ -13543,19 +13570,46 @@ function camSolid(x,z,goalKey){
   }
   return [x,z];
 }
+/* THE WAY ROUND. Being pushed out of a bowl is not the same as walking round it: aimed straight
+   through one he was shoved back exactly as fast as he stepped, and stood there treading. So when
+   something solid is in the line he goes by its corners - the shortest way through eight points
+   round each thing that has any floor under it - and a spot INSIDE something becomes the nearest
+   bit of floor beside it. z counts one and a half times, as it does in camSolid. */
+function solidList(goalKey,rb,rk){
+  const o=[]; if(BIN.init) o.push({x:BIN.x,z:BIN.z*1.5,r:rb});
+  for(const k of ['water','food']) if(k!==goalKey) o.push({x:SPOT[k].x,z:SPOT[k].z*1.5,r:rk});
+  return o;
+}
+function wayRound(px,pz,tx,tz,L){
+  const free=(x,z)=>x>=0.045&&x<=0.955&&z>=0.09&&z<=1.45&&L.every(c=>Math.hypot(x-c.x,z-c.z)>=c.r*1.01);
+  const cross=(ax,az,bx,bz)=>{ const ux=bx-ax,uz=bz-az,uu=ux*ux+uz*uz||1e-9; return L.some(c=>{ const k=clamp(((c.x-ax)*ux+(c.z-az)*uz)/uu,0,1), d=Math.hypot(ax+ux*k-c.x,az+uz*k-c.z); return d<c.r*0.985 && d<Math.hypot(ax-c.x,az-c.z)-1e-4; }); };
+  const ax=px, az=pz*1.5; let gx=tx, gz=tz*1.5;
+  if(!L.every(c=>Math.hypot(gx-c.x,gz-c.z)>=c.r)){
+    let best=1e9, q=null; for(const c of L) for(let i=0;i<24;i++){ const a=i/24*6.2832, x=c.x+Math.cos(a)*c.r*1.03, z=c.z+Math.sin(a)*c.r*1.03; if(!free(x,z)) continue; const d=Math.hypot(x-gx,z-gz)+0.05*Math.hypot(x-ax,z-az); if(d<best){ best=d; q=[x,z]; } }
+    if(q){ gx=q[0]; gz=q[1]; }
+  }
+  const goal={x:gx,z:gz/1.5,gx,gz:gz/1.5}; if(!cross(ax,az,gx,gz)) return goal;
+  const N=[[gx,gz]]; for(const c of L) for(let i=0;i<8;i++){ const a=(i+0.5)/8*6.2832, x=c.x+Math.cos(a)*c.r*1.11, z=c.z+Math.sin(a)*c.r*1.11; if(free(x,z)) N.push([x,z]); }
+  // from the goal outward, so every corner knows its own way home
+  const D=N.map((_,i)=>i?1e9:0), next=N.map(()=>0), done=N.map(()=>false);
+  for(;;){ let u=-1; for(let i=0;i<N.length;i++) if(!done[i]&&D[i]<1e8&&(u<0||D[i]<D[u])) u=i; if(u<0) break; done[u]=true;
+    for(let v=1;v<N.length;v++) if(!done[v]){ const e=D[u]+Math.hypot(N[u][0]-N[v][0],N[u][1]-N[v][1]); if(e<D[v]&&!cross(N[v][0],N[v][1],N[u][0],N[u][1])){ D[v]=e; next[v]=u; } } }
+  let b=-1, bd=1e8; for(let i=1;i<N.length;i++){ const h=Math.hypot(N[i][0]-ax,N[i][1]-az), e=D[i]+h; if(e<bd&&!cross(ax,az,N[i][0],N[i][1])){ bd=e; b=i; } }
+  if(b>=0&&Math.hypot(N[b][0]-ax,N[b][1]-az)<0.014) b=next[b];      // on that corner already: the next one
+  if(b>=0){ goal.x=N[b][0]; goal.z=N[b][1]/1.5; } return goal;
+}
 // step him toward a floor spot; returns true once he is there
 function camGoto(x,z,spd,dt){
+  const meal=/^(drink|eat|beg)/.test(CAM.state), near=['water','food'].find(k=>Math.hypot(x-SPOT[k].x,(z-SPOT[k].z)*1.5)<0.14);
+  const w=wayRound(CAM.x,CAM.z||0.6,x,z,solidList(meal?near:null,0.082,0.075));
+  if(Math.hypot(w.gx-CAM.x,w.gz-(CAM.z||0.6))<0.012) return true;
+  x=w.x; z=w.z;
   const dx=x-CAM.x, dz=z-(CAM.z||0.6), d=Math.hypot(dx,dz);
-  if(d<0.012){ return true; }
   const k=Math.min(1, spd*dt/d);
   let nx=clamp(CAM.x+dx*k,0.04,0.96), nz=clamp((CAM.z||0.6)+dz*k,0.06,0.97);
-  // whatever he is walking TO is not something to be pushed out of
-  let goal=null;
-  for(const key of ['water','food'])           // the bed is not solid any more — see camSolid
-    if(Math.hypot(x-SPOT[key].x,(z-SPOT[key].z)*1.5)<0.14) goal=key;
-  [nx,nz]=camSolid(nx,nz,goal);
+  [nx,nz]=camSolid(nx,nz,meal?near:null);      // the bowl he is going to eat from is not one to be pushed out of
   CAM.x=nx; CAM.z=nz;
-  CAM.oct=dogOctant(dx,dz);
+  CAM.oct=dogOctant(dx,dz); CAM.v3=null;
   CAM.dir = (CAM.oct<=1||CAM.oct>=7) ? 1 : (CAM.oct>=3&&CAM.oct<=5) ? -1 : CAM.dir;
   CAM.moving=true;
   return false;
@@ -14471,7 +14525,7 @@ function binLidPing(dx,dz,r,top){
   // ...and he looks
   if(CAM.state==="idle"||CAM.state==="walk"||CAM.state==="sniff"||CAM.state==="inspgo"||CAM.state==="inspect"||CAM.state==="loungego"||CAM.state==="lounge"||CAM.state==="loungeup"){
     CAM.state="idle"; CAM.t=0; CAM.until=1.4; CAM.fi=0;
-    CAM.dir = BIN.x>CAM.x ? 1 : -1;
+    CAM.dir = BIN.x>CAM.x ? 1 : -1; CAM.v3=null;
     CAM.oct = dogOctant(BIN.x-CAM.x, BIN.z-CAM.z);
   }
 }
@@ -14628,6 +14682,7 @@ function binNewSpot(){
     if(Math.abs(x-SPOT.bed.x)<0.24 && Math.abs(z-SPOT.bed.z)<0.13) continue;
     if(['water','food'].some(k=>Math.hypot(x-SPOT[k].x,(z-SPOT[k].z)*1.4)<0.22)) continue;
     if(Math.hypot(x-SPOT.near.x,z-SPOT.near.z)<0.30) continue;
+    { const c=comeSpot(); if(c!==SPOT.near && Math.hypot(x-c.x,z-c.z)<0.22) continue; }
     if(Math.hypot(x-BIN.x,z-BIN.z)<0.18) continue;
     if(Math.hypot(x-CAM.x,(z-CAM.z)*1.2)<0.14) continue;
     if(POOS.concat(BAGS).some(p=>Math.hypot(x-p.x,z-(p.z===undefined?0.8:p.z))<0.12)) continue;
@@ -19413,6 +19468,26 @@ const ROOM3D=(()=>{
      is only passing, he gives the bowls a body's width - whichever side is nearer, eased in and out.
      Going for a drink or a meal he is let right up to it, because that is the point. */
   const GIVE={};
+  /* STOOD STILL, HE FACES THE WAY HE WAS GOING. The flat view only has him side-on, so he used to swing
+     round to it the moment he stopped. And when he has come to you he looks at you: `v3` is how far
+     round from the front of the room you were, and anything he then does that was only drawn side-on
+     (a bark, a sit) is shown to you as the flat view would have shown it from the front. */
+  function stoodOct(D,sp){
+    const f=sp&&sp.flip?4:0; if(D.v3!=null&&R.m>0) return sp&&sp.key==="set:idle"&&R.m>0.5 ? D.v3+2 : f+D.v3*R.m;
+    if(sp&&sp.key==="set:idle"&&R.m>0.5&&(D.oct===2||D.oct===6||(D.oct>2&&D.oct<6)===(f===4))) return D.oct;
+    return f;
+  }
+  // the floor in front of whoever is looking, in the game's own x and z; `side` steps off to one side of it
+  function near(side){
+    if(!R.on||R.want!==1) return null;
+    const a=C.az1*PI/180, c=Math.cos(a), s=Math.sin(a), k=0.36/Math.max(Math.abs(c),Math.abs(s)); let x=c*k, z=s*k;
+    if(C.pan||C.focus==="at"){ const gx=cam.position.x-c*0.42, gz=cam.position.z-s*0.42; if(Math.abs(gx)<0.4&&Math.abs(gz)<0.4){ x=gx; z=gz; } }   // stood in the room yourself: to your feet, not past you
+    // not where the bin would be stood between the two of you
+    let q=null; for(const o of [0,0.18,-0.18,0.28,-0.28]){ q={x:clamp(x+s*(side+o)+0.5,0.08,0.92), z:clamp(z-c*(side+o)+0.5,0.10,0.92)};
+      const bx=BIN.x-q.x, bz=BIN.z-q.z; if(Math.abs(bx*s-bz*c)>0.15||bx*c+bz*s<-0.1) break; }
+    return q;
+  }
+  const facing=()=>R.on&&R.want===1?(((C.az1-90+540)%360+360)%360-180)/45:null;
   function aside(name,p,oct,body,dt,off){
     const g=GIVE[name]||(GIVE[name]={v:new T.Vector2(),s:0}), an=oct*PI/4, ax=Math.cos(an), az=Math.sin(an); let need=[0,0];
     if(!off) for(const k of ["water","food"]){ const q=G.bowl[k].g.position, dx=q.x-p.x, dz=q.z-p.z, r=G.bowl[k].r+body*0.17, over=Math.max(0,Math.abs(dx*ax+dz*az)-body*0.52);
@@ -19613,13 +19688,13 @@ const ROOM3D=(()=>{
       else { const q=P(BIN.lidX,BIN.lidZ); L.position.set(q.x,0.001,q.z); } }
     // him, the pup, the bot
     const lift=p=>{ if(onRug(p)) p.y+=RUG_H*R.m; return p; };
-    const ds=dogNow(), moving=ds&&(ds.key.startsWith("dir:")||ds.key.startsWith("run:")), dOct=moving?(CAM.oct|0):(ds&&ds.flip?4:0), dB=bodyAt(dogBodyF(),CAM.z);
+    const ds=dogNow(), moving=ds&&(ds.key.startsWith("dir:")||ds.key.startsWith("run:")), dOct=moving?(CAM.oct|0):stoodOct(CAM,ds), dB=bodyAt(dogBodyF(),CAM.z);
     const dp=lift(aside("dog",P(CAM.x,CAM.z),dOct,dB,dt,/^(drink|eat)/.test(CAM.state)));
     const A=actor("dog",ds,dOct,dp,dB,dt);
     if(A){ const air=clamp((A.pos.y-dp.y)/0.2+(CAM.state==="leap"?0.4:0),0,1); shadowAt("dog",dp,A.body*0.62*(1-0.3*air),0.6*(1-0.6*air),0.5); }
     pawsDown("dog",A,dp,0.8);
     const owned=S.pup.owned; let PA=null;
-    if(owned){ const ps=pupSprite(), mv=ps&&ps.key.startsWith("dir:"), o=mv?(PUP.oct|0):(ps&&ps.flip?4:0), pb=bodyAt(pupBodyF(),PUP.z), pp=lift(aside("pup",P(PUP.x,PUP.z),o,pb,dt,/drink|eat/.test(PUP.state))); PA=actor("pup",ps,o,pp,pb,dt); if(PA) shadowAt("pup",pp,PA.body*0.6,0.5,0.5); pawsDown("pup",PA,pp,0.7); }
+    if(owned){ const ps=pupSprite(), mv=ps&&ps.key.startsWith("dir:"), o=mv?(PUP.oct|0):stoodOct(PUP,ps), pb=bodyAt(pupBodyF(),PUP.z), pp=lift(aside("pup",P(PUP.x,PUP.z),o,pb,dt,/drink|eat/.test(PUP.state))); PA=actor("pup",ps,o,pp,pb,dt); if(PA) shadowAt("pup",pp,PA.body*0.6,0.5,0.5); pawsDown("pup",PA,pp,0.7); }
     else { actor("pup",null); shadowAt("pup",null); pawsDown("pup",null); }
     if(S.owned.robot){ const im=ROBOTIMG[robotFrame()], rp2=P(ROBOT.x,ROBOT_Z), bh=RMH*0.30*rmSc(ROBOT_Z)/ROOM.nearSc/rmUnit(ROBOT_Z);
       const ok=im&&im.complete&&im.naturalWidth, back=Math.sin(C.az*PI/180)<0;
@@ -19648,9 +19723,24 @@ const ROOM3D=(()=>{
   }
   /* WHAT IS WRITTEN ON THE GLASS: hearts, suds, his thoughts, the aim. Drawn flat over the top, but
      every one of them pinned to a point in the room. */
+  /* WHAT THE FLAT PICTURE SAYS OVER THE TOP OF ITSELF, said here as well: IN and OUT, the level-up, the
+     points floating off, the arrow that teaches the throw, the ball bursting, and being told he is at work. */
+  function news(x,t){
+    x.save(); x.globalAlpha=1;
+    if(CAM.workBlockT>0){ x.fillStyle="rgba(200,0,0,"+Math.min(0.45,CAM.workBlockT*0.21)+")"; x.fillRect(0,0,W,H); }
+    if(BURST.on){ const k=clamp(BURST.t/1.5,0,1); x.globalAlpha=1-k*k; for(const b of BURST.bits){ const q=toScreen(P(b.x,b.z,Math.max(0.004,b.hz))); if(!q.ok) continue; const w=b.s*1.4, h=Math.max(1,w*Math.abs(Math.cos(b.rot))); x.fillStyle="#000"; x.fillRect(q.x-w/2-1,q.y-h/2-1,w+2,h+2); x.fillStyle="#f22"; x.fillRect(q.x-w/2,q.y-h/2,w,h); } x.globalAlpha=1; }
+    if(!aim&&slingTeaching()&&G.ball.visible){ const q=toScreen(G.ball.position), y=q.y+16+Math.abs(Math.sin(t*3.2))*7; x.globalAlpha=0.62+0.30*Math.sin(t*3.2);
+      if(q.ok) for(const p of [3,0]){ x.fillStyle=p?"#000":"#f22"; x.beginPath(); x.moveTo(q.x-7-p,y-p); x.lineTo(q.x+7+p,y-p); x.lineTo(q.x+7+p,y+29); x.lineTo(q.x+16+p*1.6,y+29); x.lineTo(q.x,y+44+p*1.4); x.lineTo(q.x-16-p*1.6,y+29); x.lineTo(q.x-7-p,y+29); x.fill(); } x.globalAlpha=1; }
+    x.fillStyle="#fff"; x.textAlign="left"; x.font="8px 'Press Start 2P',monospace";
+    for(const f of XPF){ x.globalAlpha=clamp(f.life/1.3,0,1); x.fillText(f.txt,f.x*W,f.y*H-(1.3-f.life)*30); } x.globalAlpha=1;
+    if(LVLFX>0){ x.strokeStyle="#fff"; x.lineWidth=5; x.strokeRect(3,3,W-6,H-6); x.font="12px 'Press Start 2P',monospace"; x.textAlign="center"; x.fillText("LEVEL UP!",W/2,H*0.30); }
+    const bh=BAG.held, lid=BIN.lid; BAG.held=false; BIN.lid=lid==="held"?"off":lid; drawFetchHud(x,W,H); BAG.held=bh; BIN.lid=lid;      // the bag and the lid are already in the room
+    x.restore();
+  }
   function glass(t){
     const x=hctx; x.setTransform(pxr2,0,0,pxr2,0,0); x.clearRect(0,0,W,H); x.imageSmoothingEnabled=false; if(R.m<0.6) return;
     if(!R.live&&R.want===1){ x.globalAlpha=1; xpBarDraw(x,W,H,t); }
+    news(x,t);
     const A=G.act.dog; x.globalAlpha=1;
     if(A.pos){
       const zoom=clamp(1.95*fit()/C.dist,0.8,2.2), head=toScreen(A.pos.clone().setY(A.pos.y+A.body*1.12)), mid=toScreen(A.pos.clone().setY(A.pos.y+A.body*0.55));
@@ -19826,7 +19916,7 @@ const ROOM3D=(()=>{
   function sayHint(){ const n=(S.r3Seen||0); let s=""; if(n<3){ if(!seen.drag) s="DRAG TO LOOK AROUND"; else if(!seen.pinch) s="PINCH TO ZOOM IN"; else { s="TAP THE FLOOR AND HE'LL COME"; if(!hintT){ hintT=1; S.r3Seen=n+1; setTimeout(()=>{ hintT=2; sayHint(); },2600); } if(hintT===2) s=""; } } if(s) hint.textContent=DN(s); hint.classList.toggle("show",!!s); }
 
   /* ==================== IN AND OUT ==================== */
-  const allowed=()=>!R.dead&&(MODE==="home"||MODE==="work")&&!$id("game").classList.contains("hidden")&&!winAway()&&!BURY.on&&!EVO.active&&!PARTY.on&&!SLEEP.active&&!WASH.active&&!HERD.shown;
+  const allowed=()=>!R.dead&&(MODE==="home"||MODE==="work")&&!$id("game").classList.contains("hidden")&&!winAway()&&!BURY.on&&!EVO.active&&!PARTY.on&&!SLEEP.active&&!WASH.active&&!HERD.shown&&!BAT.on;
   const winAway=()=>PK.active||OUTING.active||RUN_ON();
   function size(){
     const r=el.getBoundingClientRect(), w=Math.round(r.width), h=Math.round(r.height); if(!w||!h) return false;
@@ -19930,7 +20020,7 @@ const ROOM3D=(()=>{
     const u=post.material.uniforms; u.tex.value=rt.texture; u.res.value.set(rt.width,rt.height); u.cell.value=lerp(1,cellPx,1)|0; u.k.value=R.m; ren.render(post,cam); glass(t);
     openBtn.classList.toggle("show",!R.live&&R.want===1); $id("r3dog").classList.toggle("on",C.focus==="dog"&&!C.pan&&C.dist1<1.0*fit());
   }
-  return Object.assign(R,{open,close,leave,reset,frame,cam:C,allowed,setFull,_:{P,toScreen,pick,feet,G:()=>G,ren:()=>ren}});
+  return Object.assign(R,{open,close,leave,reset,near,facing,frame,cam:C,allowed,setFull,_:{P,toScreen,pick,feet,G:()=>G,ren:()=>ren}});
 })();
 
 function loop(now){
