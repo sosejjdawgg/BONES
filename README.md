@@ -2,7 +2,7 @@
 
 A mobile-first pixel dog game: raise BONES on the DOGCAM, fight off the DOGPARK, survive DOGPARK UNLEASHED and WOLFIE, and herd sheep up the mountain.
 
-**To play, open `bones-v0.427a.html` in a browser.** That one file is the whole game, with all art, sound, fonts and code inline. It needs no server, no build step and no other files.
+**To play, open `bones-v0.428a.html` in a browser.** That one file is the whole game, with all art, sound, fonts and code inline. It needs no server, no build step and no other files.
 
 ## What's in the repo
 
@@ -30,6 +30,7 @@ A mobile-first pixel dog game: raise BONES on the DOGCAM, fight off the DOGPARK,
 | Area | Search for |
 |---|---|
 | DOGCAM, the home room | `drawCam`, `CAM.state` |
+| DOGCAM 3D, the room you can look around | `ROOM3D`, `#r3` (CSS) |
 | DOGPARK waves | `pkWaveQuota`, `pkSpawnMixBurst`, `WNAME` |
 | Birds | `pkBirdPeck`, `pkSpawnBirdStorm` |
 | Squirrels | `pkSqTrickle` |
@@ -38,6 +39,13 @@ A mobile-first pixel dog game: raise BONES on the DOGCAM, fight off the DOGPARK,
 | Touch controls | `makePawStick`, `.gdeck` (CSS) |
 | Themes | `THEMES`, `<style id="themeCSS">` |
 | Save data | `S.`, `loadGame`, `saveGame` |
+
+## The 3D room
+
+Tap a bare bit of the DOGCAM (or pinch it, or press 3D) and the flat room opens into a real one: `ROOM3D`, drawn with [three.js](https://threejs.org) r188. It only reads the game's state and hands every action back to the functions the flat view uses, so there is no second copy of the rules. The comment at the top of `ROOM3D` explains how the flat sprites are given depth and how the retro pixel pass works.
+
+- three.js is bundled inside the html, cut down to the parts in use, so the game still works offline. If `ROOM3D` needs another part, add it to `tools/three-entry.js`, then run `npm i three@0.188.0 esbuild` in a scratch folder with that file and `npx esbuild three-entry.js --bundle --minify --format=iife --global-name=THREE --target=es2019 --legal-comments=none`, and paste the result over the old bundle.
+- `node tools/room3d-audit.mjs <game.html> <outDir>` opens it in headless Chromium, works every control with real touches, and saves a picture of each step.
 
 ## The website
 
