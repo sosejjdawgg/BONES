@@ -2,7 +2,7 @@
 
 A mobile-first pixel dog game: raise BONES on the DOGCAM, fight off the DOGPARK, survive DOGPARK UNLEASHED and WOLFIE, and herd sheep up the mountain.
 
-**To play, open `bones-v0.429a.html` in a browser.** That one file is the whole game, with all art, sound, fonts and code inline. It needs no server, no build step and no other files.
+**To play, open `bones-v0.430a.html` in a browser.** That one file is the whole game, with all art, sound, fonts and code inline. It needs no server, no build step and no other files.
 
 ## What's in the repo
 
@@ -45,6 +45,8 @@ A mobile-first pixel dog game: raise BONES on the DOGCAM, fight off the DOGPARK,
 Tap a bare bit of the DOGCAM (or pinch it, or press 3D) and the flat room opens into a real one: `ROOM3D`, drawn with [three.js](https://threejs.org) r188. It only reads the game's state and hands every action back to the functions the flat view uses, so there is no second copy of the rules. CHANGE POSITION, at the foot of the home controls, goes in to move the camera; pressing it again leaves the camera where you put it (kept in the save as `S.r3Pos`), and holding it goes back to the flat picture. The comment at the top of `ROOM3D` explains how the flat sprites are given depth and how the retro pixel pass works.
 
 - three.js is bundled inside the html, cut down to the parts in use, so the game still works offline. If `ROOM3D` needs another part, add it to `tools/three-entry.js`, then run `npm i three@0.188.0 esbuild` in a scratch folder with that file and `npx esbuild three-entry.js --bundle --minify --format=iife --global-name=THREE --target=es2019 --legal-comments=none`, and paste the result over the old bundle.
+- Called, or with the ball, he comes to the camera: `comeSpot()` asks `ROOM3D.near()` in 3D and uses `SPOT.near` on the flat picture.
+- `node tools/fetch-audit.mjs <game.html> [3d]` sends him and the pup for 2,592 balls by walls, bowls and the bin, and fails if either gets stuck or dithers.
 - `node tools/room3d-audit.mjs <game.html> <outDir>` opens it in headless Chromium, works every control with real touches, and saves a picture of each step.
 
 ## The website
