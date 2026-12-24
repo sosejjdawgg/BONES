@@ -1,0 +1,61 @@
+/* BONES 3D ROOM AUDIT
+   Opens DOGCAM 3D in headless Chromium and works it with real touches: tap to open, drag, pinch,
+   bowl, pat, lamp, call him over, mess to bin, sponge, throw and carry, full height, close. The
+   game's clock is stepped by hand, so it is the same run however slow the machine is.
+   Writes <out>/<step>.png and prints PASS or FAIL per control. The pictures still need looking at.
+   Usage:  node tools/room3d-audit.mjs [game.html] [outDir] */
+import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+import fs from 'fs'; import path from 'path';
+const HF=path.resolve(process.argv[2] || fs.readdirSync('.').filter(f=>/^bones-v.*\.html$/.test(f)).sort().pop());
+const OUT=path.resolve(process.argv[3] || 'room3d-audit-out'); fs.mkdirSync(OUT,{recursive:true});
+async function start(opt={}){
+  const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+  const ctx=await b.newContext({viewport:opt.vp||{width:390,height:844},deviceScaleFactor:opt.dpr||2,isMobile:true,hasTouch:true});
+  if(opt.theme) await ctx.addInitScript(t=>localStorage.setItem('bones_theme',t),opt.theme);
+  const p=await ctx.newPage(); p.errs=[]; p.on('pageerror',e=>{p.errs.push(e.message);console.log('ERR',e.message,(e.stack||'').split('\n').slice(1,4).join('|').slice(0,400))}); p.on('console',m=>{ if(['error','warning'].includes(m.type())&&!/GPU stall|sw.js|AudioContext/.test(m.text())) console.log(m.type(),m.text().slice(0,900)); });
+  await p.goto('file://'+HF); await p.waitForTimeout(2500);
+  await p.evaluate(()=>document.querySelector('#breedBones').click()); await p.waitForTimeout(300);
+  await p.evaluate(()=>document.querySelector('#adopt').click()); await p.waitForTimeout(2500);
+  await p.evaluate(()=>{ document.querySelectorAll('.overpanel.show,#choice.show').forEach(e=>e.classList.remove('show'));
+   S.ballOwned=true; S.energy=100; S.food=100; S.water=100; S.hunger=90;S.thirst=90; S.fun=60; S.mood=100; S.lvl=12; XPANIM.lvl=12; S.bedTier=2; S.pup.owned=true; S.slingShots=99; BOWL.level=0.8; FBOWL.level=0.7; ROOM3D.lockQ=true;
+   // step the clock by hand: the page's own loop is stopped and frames are asked for
+   window.__raf=window.requestAnimationFrame; let cb=null; window.requestAnimationFrame=f=>{ if(f===loop){ cb=f; return 0; } return __raf(f); };
+   window.__T=performance.now(); window.step=(n,ms=33)=>{ for(let i=0;i<n;i++){ __T+=ms; const f=cb; cb=null; if(f) f(__T); } };
+  });
+  await p.waitForTimeout(300);
+  return {b,p};
+}
+const {b,p}=await start(); const cam=async(n)=>{ await p.locator('#cam').screenshot({path:OUT+'/'+n+'.png'}); };
+const ev=(f,a)=>p.evaluate(f,a); const st=(n,ms)=>ev(([n,ms])=>step(n,ms),[n,ms||33]);
+const cdp=await p.context().newCDPSession(p);
+const touch=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map((q,i)=>({x:q[0],y:q[1],id:i}))});
+const tap=async(x,y)=>{ await touch('touchStart',[[x,y]]); await touch('touchEnd',[]); };
+let bad=0; const check=(n,ok,v)=>{ if(!ok) bad++; console.log(ok?'PASS':'FAIL',n,JSON.stringify(v)); };
+await ev(()=>{ CAM.state="idle";CAM.t=0;CAM.until=99;CAM.x=.42;CAM.z=.5;PUP.x=.2;PUP.z=.3;PUP.until=99;BALL.x=.6;BALL.z=.8; step(3); });
+// 1 tap bare wall opens
+await tap(60,60); { const v=await ev(()=>ROOM3D.on); check('tap opens it',v,v); } await st(50);
+
+// 2 drag orbits
+let a0=await ev(()=>ROOM3D.cam.az1); await touch('touchStart',[[330,60]]); for(let i=1;i<=8;i++) await touch('touchMove',[[330-i*12,60+i*2]]); await touch('touchEnd',[]); await st(10); { const v=await ev(()=>ROOM3D.cam.az1); check('drag looks round',Math.abs(v-a0)>20,[a0,v]); }
+// 3 pinch zooms
+let d0=await ev(()=>ROOM3D.cam.dist1); await touch('touchStart',[[170,150],[220,150]]); for(let i=1;i<=8;i++) await touch('touchMove',[[170-i*6,150],[220+i*6,150]]); await touch('touchEnd',[]); await st(15); { const v=await ev(()=>ROOM3D.cam.dist1); check('pinch zooms',v<d0*0.6,[d0,v]); } await cam('pinch');
+await p.click('#r3home'); await st(25);
+const at=(k)=>ev(k=>{ const G=ROOM3D._.G(); const o=k==='floor'?ROOM3D._.P(.2,.85,0):k==='dog'?G.act.dog.pos.clone().setY(G.act.dog.pos.y+.14):k==='ball'?G.ball.position:k==='lamp'?G.shade.getWorldPosition(G.ball.position.clone()).setY(G.lampY-G.lampRim+.02):k==='bin'?G.bin.position.clone().setY(.06):k==='bag'?G.pool.poo[0].position.clone().setY(.02):k==='sponge'?G.sponge.getWorldPosition(G.ball.position.clone()):k==='window'?G.pane.getWorldPosition(G.ball.position.clone()):G.bowl[k].g.position.clone().setY(.03); const s=ROOM3D._.toScreen(o); const pk=ROOM3D._.pick(s.x,s.y); return [s.x+3,s.y,pk&&pk.k]; },k);
+for(const k of ['dog','ball','lamp','water','food','floor','bin','sponge','window']) { const v=await at(k); check('finger finds '+k,v[2]===k,v); }
+let q=await at('water'); let L0=await ev(()=>{BOWL.level=.2;return BOWL.level}); await tap(q[0],q[1]); await st(12); { const v=await ev(()=>BOWL.level); check('tap pours',v>L0,v); }
+q=await at('dog'); let m=await ev(()=>{S.mood=50;return HP.length}); await tap(q[0],q[1]); { const v=await ev(()=>S.mood); check('tap pats him',v>50,v); } await st(3); await cam('pat'); 
+q=await at('lamp'); let l0=await ev(()=>lampLit()); await tap(q[0],q[1]); { const v=await ev(()=>lampLit()); check('tap switches the lamp',v!==l0,v); } await st(12);
+q=await at('floor'); await p.waitForTimeout(400); await tap(q[0],q[1]);  await st(15); await cam('walk'); await st(40); { const v=await ev(()=>[CAM.x,CAM.z]); check('he comes to the floor tap',Math.hypot(v[0]-.2,v[1]-.85)<.15,v); }
+// poo to bin
+await ev(()=>{ POOS.push({x:.45,z:.8}); CAM.state='idle';CAM.until=99;CAM.t=0; step(2); }); q=await at('bag'); const bn=await at('bin'); await touch('touchStart',[[q[0],q[1]]]);  await touch('touchMove',[[bn[0]-20,bn[1]]]); await touch('touchMove',[[bn[0],bn[1]]]); await st(2); await cam('bag'); await touch('touchEnd',[]); { const v=await ev(()=>[BAG.held,BAGS.length]); check('mess goes in the bin',!v[0]&&!v[1],v); }
+// sponge
+await ev(()=>{ S.shampooPct=100; S.clean=40; CAM.x=.5; CAM.z=.6; step(20); }); q=await at('sponge'); const dg=await at('dog'); await touch('touchStart',[[q[0],q[1]]]); for(let i=0;i<14;i++){ await touch('touchMove',[[dg[0]+(i%4)*4,dg[1]+(i%3)*3]]); await st(1); } await cam('sponge'); await touch('touchEnd',[]); { const v=await ev(()=>S.clean); check('sponge scrubs',v>41,v); }
+// throw
+await ev(()=>{ BALL.x=.5;BALL.z=.8;BALL.hz=0;BALL.carried=false;BALL.pcarried=false;BALL.off=false;BIN.ball=null; CAM.x=.3;CAM.z=.7; step(3); }); q=await at('ball'); await touch('touchStart',[[q[0],q[1]]]); for(let i=1;i<=6;i++) await touch('touchMove',[[q[0]+i*3,q[1]+i*11]]); await st(2); await cam('aim'); await touch('touchEnd',[]); { const v=await ev(()=>[BALL.vx,BALL.vz,BALL.vh]); check('pull back throws',v[2]>.3,v); } await st(10); await cam('fly');
+let seen=0; for(let i=0;i<260&&!seen;i++){ await st(2,40); seen=await ev(()=>BALL.carried||BALL.pcarried); } check('it is fetched',seen,seen); await ev(()=>{ROOM3D.cam.dist1=.8;}); await st(16); for(let i=0;i<4;i++){ await st(5); await cam('carry'+i); }
+await p.click('#r3full'); await p.waitForTimeout(60); await st(30); await p.screenshot({path:OUT+'/full.png'}); await p.click('#r3full'); await p.waitForTimeout(60); await st(8);
+await p.click('#r3back'); await st(60); { const v=await ev(()=>ROOM3D.on); check('back closes it',!v,v); } await cam('after');
+// pinch from the flat view
+await ev(()=>{CAM.x=.8;CAM.z=.8;}); await touch('touchStart',[[100,60]]); await touch('touchStart',[[100,60],[140,60]]);  for(let i=1;i<=8;i++) await touch('touchMove',[[100-i*5,60],[140+i*8,60]]); { const v=await ev(()=>[ROOM3D.on,ROOM3D.cam.dist1]); check('pinching the flat view opens and zooms',v[0]&&v[1]<1.2,v); } await touch('touchEnd',[]); await st(50); await cam('po');
+await ev(()=>{ROOM3D.cam.az=ROOM3D.cam.az1=100; S.energy=5; CAM.state='rest';CAM.fi=0;CAM.t=0;CAM.until=99;CAM.x=.5;CAM.z=.42; ROOM3D.cam.dist1=.75; step(20);}); await cam('rest'); 
+check('no page errors',!p.errs.length,p.errs); await b.close(); process.exit(bad?1:0);
