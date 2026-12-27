@@ -2,7 +2,7 @@
 
 A mobile-first pixel dog game: raise BONES on the DOGCAM, fight off the DOGPARK, survive DOGPARK UNLEASHED and WOLFIE, and herd sheep up the mountain.
 
-**To play, open `bones-v0.430a.html` in a browser.** That one file is the whole game, with all art, sound, fonts and code inline. It needs no server, no build step and no other files.
+**To play, open `bones-v0.431x.html` in a browser.** That one file is the whole game, with all art, sound, fonts and code inline. It needs no server, no build step and no other files.
 
 ## What's in the repo
 
@@ -38,6 +38,7 @@ A mobile-first pixel dog game: raise BONES on the DOGCAM, fight off the DOGPARK,
 | Sheep herding | `herdLoop`, `herdUpdate`, `HERD_` |
 | Touch controls | `makePawStick`, `.gdeck` (CSS) |
 | Themes | `THEMES`, `<style id="themeCSS">` |
+| His needs at a glance on the home screen (HD theme) | `renderVitals`, `#vitals` |
 | Save data | `S.`, `loadGame`, `saveGame` |
 
 ## The 3D room
@@ -48,6 +49,18 @@ Tap a bare bit of the DOGCAM (or pinch it, or press 3D) and the flat room opens 
 - Called, or with the ball, he comes to the camera: `comeSpot()` asks `ROOM3D.near()` in 3D and uses `SPOT.near` on the flat picture.
 - `node tools/fetch-audit.mjs <game.html> [3d]` sends him and the pup for 2,592 balls by walls, bowls and the bin, and fails if either gets stuck or dithers.
 - `node tools/room3d-audit.mjs <game.html> <outDir>` opens it in headless Chromium, works every control with real touches, and saves a picture of each step.
+
+### HD
+
+v0.431x is an experimental build. The room is drawn in HD by default; the last button on the 3D bar shows the frames a second and swaps between HD and the old pixel picture (`S.r3Gfx`). A phone without half-float targets, or one that fails to compile a shader, gets the pixel picture by itself.
+
+- **Light:** the room is captured into a small HDR cube a face at a time (`X.cube`), and everything is lit and reflected from that, plus the window, the sun and the lamp. There is no HDRI file to load.
+- **Materials:** every object goes through `std()` or `prep()`, which give it roughness and normal maps made in code. The dogs are `reliefHD`.
+- **One frame:** scene, floor mirror and velocity, then `air` (contact shadow, occlusion, shafts), `soft`, `comp`, `taa`, `lens` (motion blur, focus), bloom and `film` (ACES, grade, grain).
+- **Speed:** `TIERS` has four levels and a governor picks one from the real frame time. `ROOM3D.tier(n)` sets one by hand, 0 best to 3 fastest.
+- `room3d-audit.mjs` takes `GFX=retro`, `DPR` and `TIER`, and `ONLY=feet`.
+
+The `hd` theme is the interface that goes with it, and the default. The other eleven themes are unchanged. Check any of them with `THEMES=hd SIZES=390x844,360x640 node tools/ui-audit.mjs <game.html> <outDir>`.
 
 ## The website
 

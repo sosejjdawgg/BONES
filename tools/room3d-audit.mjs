@@ -4,6 +4,7 @@
    game's clock is stepped by hand, so it is the same run however slow the machine is.
    Writes <out>/<step>.png and prints PASS or FAIL per control. The pictures still need looking at.
    Usage:  node tools/room3d-audit.mjs [game.html] [outDir]
+   GFX=retro audits the pixel picture instead of HD; DPR=1 TIER=3 is the quick way round, for the controls alone
    ONLY=feet runs just the other half: his paws on the carpet from all round (run it alongside) */
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 import fs from 'fs'; import path from 'path';
@@ -11,18 +12,18 @@ const HF=path.resolve(process.argv[2] || fs.readdirSync('.').filter(f=>/^bones-v
 const OUT=path.resolve(process.argv[3] || 'room3d-audit-out'); fs.mkdirSync(OUT,{recursive:true});
 async function start(opt={}){
   const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
-  const ctx=await b.newContext({viewport:opt.vp||{width:390,height:844},deviceScaleFactor:opt.dpr||2,isMobile:true,hasTouch:true});
+  const ctx=await b.newContext({viewport:opt.vp||{width:390,height:844},deviceScaleFactor:opt.dpr||+process.env.DPR||2,isMobile:true,hasTouch:true});
   if(opt.theme) await ctx.addInitScript(t=>localStorage.setItem('bones_theme',t),opt.theme);
   const p=await ctx.newPage(); p.errs=[]; p.on('pageerror',e=>{p.errs.push(e.message);console.log('ERR',e.message,(e.stack||'').split('\n').slice(1,4).join('|').slice(0,400))}); p.on('console',m=>{ if(['error','warning'].includes(m.type())&&!/GPU stall|sw.js|AudioContext/.test(m.text())) console.log(m.type(),m.text().slice(0,900)); });
   await p.goto('file://'+HF); await p.waitForTimeout(2500);
   await p.evaluate(()=>document.querySelector('#breedBones').click()); await p.waitForTimeout(300);
   await p.evaluate(()=>document.querySelector('#adopt').click()); await p.waitForTimeout(2500);
-  await p.evaluate(()=>{ document.querySelectorAll('.overpanel.show,#choice.show').forEach(e=>e.classList.remove('show'));
-   S.ballOwned=true; S.energy=100; S.food=100; S.water=100; S.hunger=90;S.thirst=90; S.fun=60; S.mood=100; S.lvl=12; XPANIM.lvl=12; S.bedTier=2; S.pup.owned=true; S.slingShots=99; BOWL.level=0.8; FBOWL.level=0.7; ROOM3D.lockQ=true;
+  await p.evaluate(([gfx,tier])=>{ document.querySelectorAll('.overpanel.show,#choice.show').forEach(e=>e.classList.remove('show'));
+   S.ballOwned=true; S.energy=100; S.food=100; S.water=100; S.hunger=90;S.thirst=90; S.fun=60; S.mood=100; S.lvl=12; XPANIM.lvl=12; S.bedTier=2; S.pup.owned=true; S.slingShots=99; BOWL.level=0.8; FBOWL.level=0.7; ROOM3D.lockQ=true; S.r3Auto=1; S.r3Pos=null; ROOM3D.close(true); if(gfx==='retro') S.r3Gfx='retro'; if(tier) ROOM3D.tier(+tier);
    // step the clock by hand: the page's own loop is stopped and frames are asked for
    window.__raf=window.requestAnimationFrame; let cb=null; window.requestAnimationFrame=f=>{ if(f===loop){ cb=f; return 0; } return __raf(f); };
    window.__T=performance.now(); window.step=(n,ms=33)=>{ for(let i=0;i<n;i++){ __T+=ms; const f=cb; cb=null; if(f) f(__T); } };
-  });
+  },[process.env.GFX,process.env.TIER]);
   await p.waitForTimeout(300);
   return {b,p};
 }
@@ -60,6 +61,7 @@ await ev(()=>{ S.shampooPct=100; S.clean=40; CAM.x=.5; CAM.z=.6; step(20); }); q
 // throw
 await ev(()=>{ BALL.x=.5;BALL.z=.8;BALL.hz=0;BALL.carried=false;BALL.pcarried=false;BALL.off=false;BIN.ball=null; CAM.x=.3;CAM.z=.7; step(3); }); q=await at('ball'); await touch('touchStart',[[q[0],q[1]]]); for(let i=1;i<=6;i++) await touch('touchMove',[[q[0]+i*3,q[1]+i*11]]); await st(2); await cam('aim'); await touch('touchEnd',[]); { const v=await ev(()=>[BALL.vx,BALL.vz,BALL.vh]); check('pull back throws',v[2]>.3,v); } await st(10); await cam('fly');
 let seen=0; for(let i=0;i<260&&!seen;i++){ await st(2,40); seen=await ev(()=>BALL.carried||BALL.pcarried); } check('it is fetched',seen,seen); await ev(()=>{ROOM3D.cam.dist1=.8;}); await st(16); for(let i=0;i<4;i++){ await st(5); await cam('carry'+i); }
+{ const v=await ev(()=>{ const a=ROOM3D.hd(); document.querySelector('#r3gfx').click(); step(3); const b=ROOM3D.hd(); document.querySelector('#r3gfx').click(); step(3); return [a,b,ROOM3D.hd(),ROOM3D.on]; }); check('the GFX button swaps the picture and back',v[0]!==v[1]&&v[0]===v[2]&&v[3],v); }
 await p.click('#r3full'); await p.waitForTimeout(60); await st(30); await p.screenshot({path:OUT+'/full.png'}); await p.click('#r3full'); await p.waitForTimeout(60); await st(8);
 await p.click('#r3back'); await st(20); { const v=await ev(()=>[ROOM3D.on,ROOM3D.live,ROOM3D.cam.az1,S.r3Pos&&S.r3Pos.az]); check('keep leaves the camera where it was',v[0]&&!v[1]&&Math.abs(((v[2]%360)+360)%360-v[3])<.01,v); } await cam('kept');
 { const a=await ev(()=>ROOM3D.cam.az1); await touch('touchStart',[[330,60]]); for(let i=1;i<=8;i++) await touch('touchMove',[[330-i*12,60]]); await touch('touchEnd',[]); await st(5); const v=await ev(()=>ROOM3D.cam.az1); check('a parked camera does not turn',v===a,[a,v]); }
