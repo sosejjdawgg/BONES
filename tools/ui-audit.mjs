@@ -7,14 +7,14 @@
      target    - a visible button smaller than 32x32 CSS px
      offscreen - a visible button that runs past the left or right edge
    Usage:  node tools/ui-audit.mjs [game.html] [outDir]
-   Env:    THEMES=classic,biscuit  SIZES=390x844,360x640  ONLY=menu,shop
+   Env:    THEMES=hd,classic  SIZES=390x844,360x640  ONLY=menu,shop
    Writes: <outDir>/<theme>_<size>_<screen>.png, one contact sheet per theme+size
            (<theme>_<size>__sheet.png, needs python3+Pillow), and report.json. */
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process';
 const HF=path.resolve(process.argv[2] || fs.readdirSync('.').filter(f=>/^bones-v.*\.html$/.test(f)).sort().pop());
 const OUT=path.resolve(process.argv[3] || 'ui-audit-out'); fs.mkdirSync(OUT,{recursive:true});
-const ALL_THEMES=['classic','concrete','biscuit','brat','pocket','scrapbook','pitwall','maison','spatial','riso','terminal'];
+const ALL_THEMES=['hd','classic','concrete','biscuit','brat','pocket','scrapbook','pitwall','maison','spatial','riso','terminal'];
 const THEMES=(process.env.THEMES||ALL_THEMES.join(',')).split(',');
 const SIZES=(process.env.SIZES||'390x844,360x640').split(',').map(s=>s.split('x').map(Number));
 const ONLY=(process.env.ONLY||'').split(',').filter(Boolean);
@@ -58,7 +58,7 @@ const report={game:path.basename(HF), runs:[]};
 const b=await chromium.launch();
 for(const [W,H] of SIZES) for(const theme of THEMES){
   const ctx=await b.newContext({viewport:{width:W,height:H},deviceScaleFactor:1,isMobile:true,hasTouch:true});
-  await ctx.addInitScript(t=>{ try{ localStorage.clear(); if(t!=='classic') localStorage.setItem('bones_theme',t); }catch(e){} },theme);
+  await ctx.addInitScript(t=>{ try{ localStorage.clear(); localStorage.setItem('bones_theme',t); }catch(e){} },theme);
   const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
   await p.goto('file://'+HF); await p.waitForTimeout(3500);
   const tag=`${theme}_${W}x${H}`, shots=[];
